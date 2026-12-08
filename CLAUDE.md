@@ -18,4 +18,9 @@ Devvit Web 0.15.6 app `birdsong-daily`. The prototype game runs unchanged inside
 - `#shared` has no box of its own (its pieces are absolutely placed), so Playwright's `toBeVisible` on it is always false; check `#frame[data-view]`.
 - Core reads `location.hash` once and reloads on `hashchange`: the bridge uses `history.replaceState`, never `location.hash =`.
 - localStorage is wiped on each app version, so the record lives in Redis (`POST /api/store`).
+- An agent's shell cwd may be another repo, so a relative path in a script writes there. Run scripts with `npm --prefix <repo>` and build paths from `import.meta.url`.
+- Each game has its own e2e port (Birdsong 4331) with `reuseExistingServer: false`: a shared port once served another game's page to these tests.
+- Playwright empties `test-results/` at the start of each run.
+- The first `devvit upload` of a new app stops at a "Please open Reddit to continue" link that the owner must open in a browser.
+- `npm run media` writes the Devpost images to `docs/media/` (1500x1000).
 - Client CSS imports need `"types": ["vite/client"]` in `tools/tsconfig.client.json`.
