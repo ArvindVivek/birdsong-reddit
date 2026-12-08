@@ -1,0 +1,168 @@
+/* Birdsong: a flat layered landscape at dawn.
+   One hue family from lilac to plum, cream for panels, and one accent, the gold of the sun, kept for the moves of the game:
+   the perches, Hear again and Sing. Help and sound are cream, so they never shout over them.
+   No outlines anywhere: every shape is one flat color. */
+:root { --sky1: #D9CCF2; --sky2: #FFD9BF; --far: #C6B4E4; --mid: #A48CCF; --near: #7A5EB0; --ink: #2A1840; --cream: #FFF6E6; --sun: #FFB627; }
+body { background: var(--ink); }
+#frame { font-family: "Fredoka", sans-serif; font-weight: 500; font-size: 18px; line-height: 1.2; color: var(--ink);
+  background: linear-gradient(var(--sky1) 0%, var(--sky2) 82%);
+  --colw: 64px; --cols: 5; --warm: 0; --drift: 0;
+  --tut-line: var(--sun); --tut-corner: 22px; --tut-dim: rgba(42, 24, 64, 0.5); }
+#frame[data-w="320"] { --colw: 56px; }
+#frame p, #frame h2 { margin: 0; }
+
+/* ---- the scene: sky, three ranges of hills and the ground, paler with distance */
+#scene { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+#glow { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: linear-gradient(rgba(255, 182, 39, 0) 15%, var(--sun) 125%);
+  opacity: calc(var(--warm) * 0.75); transition: opacity 1.6s ease-out; }
+#hills { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+#hills path { transition: transform 1.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
+#hills .far { fill: var(--far); transform: translateX(calc(var(--drift) * -3px)); }
+#hills .mid { fill: var(--mid); transform: translateX(calc(var(--drift) * -6px)); }
+#hills .near { fill: var(--near); transform: translateX(calc(var(--drift) * -9px)); }
+#ground { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: var(--ink); }
+
+/* ---- the title block: the day's engraved bird on a round plate, the name in the sky beside it */
+#top { position: absolute; left: 0; right: 0; top: 0; height: 76px; z-index: 2; }
+#plate, #bigplate { border-radius: 50%; background-color: #F1E3C4; background-repeat: no-repeat; }
+#plate { position: absolute; left: 12px; top: 10px; width: 58px; height: 58px; box-shadow: 0 0 0 4px var(--cream); }
+#title { position: absolute; left: 84px; top: 5px; white-space: nowrap; }
+#nameline { height: 28px; line-height: 28px; }
+#name { font-size: 24px; font-weight: 600; }
+#dayno { font-size: 18px; margin-left: 2px; }
+#singer { font-size: 18px; line-height: 20px; }
+#singer-name { font-size: 18px; font-weight: 600; line-height: 22px; }
+#help, #sound { position: absolute; top: 6px; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%;
+  background: var(--cream); color: var(--ink); font-size: 28px; font-weight: 600; line-height: 48px; text-align: center; }
+#sound { right: 6px; }
+#help { right: 62px; }
+#sound svg { display: block; width: 28px; height: 28px; margin: 10px; }
+#frame[data-w="320"] #plate { left: 10px; width: 54px; height: 54px; }
+#frame[data-w="320"] #title { left: 76px; }
+#frame[data-w="320"] #name { font-size: 22px; }
+/* on the result and the shared screen the big plate carries the bird, so the title block is the name and the day */
+#frame[data-view="result"] #plate, #frame[data-view="community"] #plate,
+#frame[data-view="result"] #singer, #frame[data-view="community"] #singer,
+#frame[data-view="result"] #singer-name, #frame[data-view="community"] #singer-name { display: none; }
+#frame[data-view="result"] #title, #frame[data-view="community"] #title { left: 16px; top: 14px; }
+
+/* ---- the goal line, on a flat cloud */
+#goal { position: absolute; left: 8px; right: 8px; top: 80px; height: 32px; z-index: 2; text-align: center; white-space: nowrap;
+  font-size: 22px; font-weight: 600; line-height: 32px; background: var(--cream); border-radius: 16px; }
+#frame[data-w="320"] #goal { font-size: 20px; }
+
+/* ---- the shape dots: one for each note, a step up, a step down or level with the one before */
+#dots { position: absolute; top: 116px; height: 44px; z-index: 2; left: calc(50% - var(--cols) * var(--colw) / 2); width: calc(var(--cols) * var(--colw));
+  background: var(--cream); border-radius: 22px; }
+#dots svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+#dots line { stroke: var(--mid); stroke-width: 3; stroke-linecap: round; opacity: 0; transition: opacity 0.2s; }
+#dots line.on { opacity: 1; }
+#dots .dot { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--ink);
+  left: calc((var(--i) + 0.5) * var(--colw)); top: calc(35px - var(--lv) * 6.5px); scale: 0; transition: scale 0.22s cubic-bezier(0.3, 1.7, 0.5, 1); }
+#dots .dot.on { scale: 1; }
+
+/* ---- the board: poles, six wires, and a perch on every wire in every column */
+#board { position: absolute; left: 0; right: 0; top: 164px; height: 264px; z-index: 2;
+  display: grid; grid-template-columns: repeat(var(--cols), var(--colw)); grid-auto-rows: 44px; justify-content: center; align-content: end; }
+#board .pole { position: absolute; top: 2px; bottom: -34px; width: 8px; background: var(--ink); border-radius: 4px 4px 0 0; }
+#board .pole.l { left: 6px; }
+#board .pole.r { right: 6px; }
+#board .band { position: absolute; top: 3px; bottom: 3px; width: calc(var(--colw) - 8px); border-radius: 20px; background: rgba(255, 246, 230, 0.36);
+  left: calc(50% - var(--cols) * var(--colw) / 2 + var(--i) * var(--colw) + 4px); }
+#board .wire { position: absolute; left: 10px; right: 10px; margin-top: -2px; background: var(--ink); border-radius: 2px; }
+#board .wire.ring { animation: twang 0.3s ease-out; }
+@keyframes twang { 0% { transform: translateY(0); } 22% { transform: translateY(3px); } 48% { transform: translateY(-2px); } 74% { transform: translateY(1px); } 100% { transform: translateY(0); } }
+#board button { position: relative; z-index: 1; display: block; width: var(--colw); height: 44px; padding: 0; border: 0; background: none; }
+#board .perch { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--sun); }
+.bird { display: block; overflow: visible; pointer-events: none; }
+#board .bird { position: absolute; left: 50%; bottom: 20px; width: 40px; height: 36px; margin-left: -20px; transform-origin: 50% 100%; }
+#board .tick { position: absolute; left: calc(50% + 7px); bottom: 39px; width: 22px; height: 22px; pointer-events: none; }
+#board .cross { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; pointer-events: none; }
+#board .bird.away { transition: translate 1.5s cubic-bezier(0.4, 0, 0.8, 0.6), opacity 1.5s ease-in; translate: 110px -300px; opacity: 0; }
+#board .tick.away { transition: scale 0.22s ease-in, opacity 0.22s ease-in; scale: 0; opacity: 0; }
+/* the practice board of the tutorial: three wires, low in the frame, with the dots just above */
+#frame.practice #goal, #frame.practice #tries { display: none; }
+#frame.practice #dots { top: 248px; }
+#frame.practice #board { top: 296px; height: 132px; }
+
+/* ---- the controls: round sun discs, and the sun itself, which rises when five birds are perched */
+#foot { position: absolute; left: 0; right: 0; top: 436px; height: 72px; z-index: 3; }
+.disc { position: absolute; left: 16px; top: 0; width: 72px; height: 72px; padding: 0; border: 0; border-radius: 50%;
+  background: var(--sun); color: var(--ink); font-size: 20px; font-weight: 600; line-height: 21px; text-align: center; }
+#sun { position: absolute; left: 104px; right: 86px; bottom: 0; height: 64px; }
+#main { position: absolute; left: 0; top: 0; width: 100%; height: 100%; padding: 12px 0 0; border: 0; border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background: var(--sun); color: var(--ink); font-size: 24px; font-weight: 600; line-height: 1; white-space: nowrap; }
+#main.wait { background: var(--cream); }
+#sun .rays { position: absolute; left: -8%; width: 116%; bottom: 0; height: 116%; pointer-events: none; opacity: 0; scale: 0.82; transform-origin: 50% 100%;
+  transition: opacity 0.2s, scale 0.4s cubic-bezier(0.3, 1.7, 0.5, 1); }
+#sun.ready .rays { opacity: 1; scale: 1; }
+#tries { position: absolute; right: 16px; bottom: 12px; width: 56px; height: 36px; border-radius: 18px; background: var(--cream);
+  font-size: 22px; font-weight: 600; line-height: 36px; text-align: center; }
+/* the tune that opens a day is silent until a first tap, so Hear again asks for it: two beats, then a rest */
+#hear.call { animation: call 3.6s ease-in-out 2s infinite; }
+@keyframes call { 0%, 24%, 100% { scale: 1; } 6%, 18% { scale: 1.1; } 12% { scale: 1; } }
+#frame[data-w="320"] .disc { left: 8px; }
+#frame[data-w="320"] #sun { left: 92px; right: 62px; }
+#frame[data-w="320"] #tries { right: 8px; width: 46px; }
+#frame[data-view="result"] #sun, #frame[data-view="community"] #sun { right: 30px; }
+#frame[data-w="320"][data-view="result"] #sun, #frame[data-w="320"][data-view="community"] #sun { right: 28px; }
+#frame[data-view="result"] #main, #frame[data-view="community"] #main { font-size: 22px; padding-top: 16px; }
+#frame[data-view="community"] #foot { top: 362px; }
+
+/* ---- the result: the engraved bird, the verdict, the tune written on the wires, and how the sample players did */
+#result { position: absolute; left: 8px; right: 8px; top: 58px; z-index: 2; padding: 12px 12px 8px; background: var(--cream); border-radius: 28px; }
+#medal { display: flex; align-items: center; gap: 14px; }
+#bigplate { flex: none; width: 116px; height: 116px; box-shadow: 0 0 0 5px var(--far); margin: 5px; }
+#verdict { flex: 1; min-width: 0; }
+#headline { font-size: 30px; font-weight: 600; line-height: 1.05; }
+#score { white-space: nowrap; line-height: 52px; }
+#score b { margin-right: 4px; font-size: 48px; font-weight: 600; }
+#score .small { font-size: 20px; }
+#sung { text-align: center; font-size: 18px; line-height: 22px; }
+#sung b { font-weight: 600; }
+#staff { position: relative; height: 88px; margin-top: 6px; --step: 12px; }
+#staff .sw { position: absolute; left: 2px; right: 2px; height: 2px; margin-top: -1px; background: var(--mid); border-radius: 1px; }
+#staff .bird { position: absolute; width: 24px; height: 22px; margin: -21px 0 0 -12px; }
+#bars { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; height: 76px; margin-top: 8px; padding: 0 6px; }
+#bars .col { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+#bars .bar { width: 100%; border-radius: 8px 8px 0 0; background: var(--far); }
+#bars .col.me .bar { background: var(--ink); }
+#bars .col .bird { width: 20px; height: 18px; margin-bottom: -1px; }
+#bars .n { font-size: 18px; font-weight: 600; line-height: 20px; }
+#bars-label { text-align: center; font-size: 18px; line-height: 20px; }
+#frame[data-w="320"] #bigplate { width: 104px; height: 104px; margin: 4px; box-shadow: 0 0 0 4px var(--far); }
+#frame[data-w="320"] #medal { gap: 10px; }
+#frame[data-w="320"] #headline { font-size: 28px; }
+#frame[data-w="320"] #staff { height: 78px; --step: 10px; }
+#frame[data-w="320"] #bars { height: 68px; gap: 6px; padding: 0 2px; }
+
+/* ---- the shared screen: the flock on the wires of today's tune */
+#flock { position: absolute; left: 0; right: 0; top: 60px; height: 216px; z-index: 2; }
+#flock .pole { position: absolute; top: 2px; bottom: -8px; width: 8px; background: var(--ink); border-radius: 4px 4px 0 0; }
+#flock .pole.l { left: 6px; }
+#flock .pole.r { right: 6px; }
+#flock .wire { position: absolute; left: 10px; right: 10px; margin-top: -1px; background: var(--ink); border-radius: 2px; }
+#flock .bird { position: absolute; width: 22px; height: 20px; margin: -19px 0 0 -11px; transform-origin: 50% 100%; }
+#share { position: absolute; left: 8px; right: 8px; top: 282px; height: 72px; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 0 14px;
+  background: var(--cream); border-radius: 24px; }
+#share-n { flex: none; font-size: 40px; font-weight: 600; line-height: 1; }
+#share-say { font-size: 18px; line-height: 21px; text-wrap: balance; }
+#thread { position: absolute; left: 8px; right: 8px; bottom: 16px; z-index: 2; padding: 6px 6px; text-align: center; font-size: 18px; line-height: 22px;
+  background: var(--cream); border-radius: 17px; }
+
+/* ---- words that rise from a piece */
+.fx-float.say { padding: 4px 12px; border-radius: 18px; background: var(--cream); color: var(--ink); font-size: 20px; font-weight: 600; line-height: 26px;
+  box-shadow: 0 3px 0 var(--near); }
+
+/* ---- the tutorial, in the same paper and ink */
+.tut-bubble { padding: 12px 14px 10px; border-radius: 26px; background: var(--cream); color: var(--ink); box-shadow: 0 5px 0 var(--near); }
+#frame .tut-say { margin: 0 0 8px; font-size: 20px; font-weight: 600; line-height: 25px; text-wrap: balance; }
+.tut-count { font-size: 18px; }
+.tut-ring { outline-width: 4px; }
+.tut-skip, .tut-next, .tut-go { border: 0; color: var(--ink); font-size: 20px; font-weight: 600; }
+.tut-skip { padding: 0 16px; border-radius: 24px; background: var(--far); }
+.tut-next { padding: 0 20px; border-radius: 24px; background: var(--sun); }
+.tut-go { min-width: 200px; min-height: 64px; padding: 12px 0 0; border-radius: 50% 50% 0 0 / 100% 100% 0 0; background: var(--sun); font-size: 24px; }
+/* the last screen sits in the same clear band as the steps, so the mended practice board stays in view under it */
+#frame .tut[data-step="go"] .tut-bubble { top: 120px !important; padding-bottom: 0; }
+#frame .tut[data-step="go"] .tut-say { text-align: center; margin-bottom: 12px; }

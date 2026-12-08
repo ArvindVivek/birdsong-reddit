@@ -1,0 +1,48 @@
+Where the files in this folder come from
+
+Each picture is a piece cut from a museum's photograph of a work that is in the public domain,
+and made smaller. Nothing is redrawn. The museum gives these photographs away under
+CC0 1.0 Universal, a public domain dedication, as part of its open access programme:
+https://creativecommons.org/publicdomain/zero/1.0/
+
+File:     chipping-sparrow.jpg
+Work:     Chipping Sparrow. Fringilla socialis [current name: Chipping Sparrow. Spizella passerina], from "The Birds of America," plate CIV
+By:       John James Audubon (ca. 1830)
+Licence:  CC0 (museum open access: the record flag isPublicDomain is true)
+Record:   https://www.metmuseum.org/art/collection/search/918291
+
+File:     song-sparrow.jpg
+Work:     Song Sparrow. Fringilla melodia [current name: Song Sparrow. Melospiza melodia], from "The Birds of America," plate 25 [later XXV]
+By:       John James Audubon (1827-38)
+Licence:  CC0 (museum open access: the record flag isPublicDomain is true)
+Record:   https://www.metmuseum.org/art/collection/search/918292
+
+File:     bay-breasted-warbler.jpg
+Work:     Bay-breasted Warbler. Setophaga castanea [current name: Bay-breasted Warbler. Dendroica castanea], from "The Birds of America," plate 69 [later LXIX]
+By:       John James Audubon (1829)
+Licence:  CC0 (museum open access: the record flag isPublicDomain is true)
+Record:   https://www.metmuseum.org/art/collection/search/918293
+
+File:     gray-catbird.jpg
+Work:     Cat Bird. Turdus felivox [current name: Gray Catbird. Dumetella carolinensis], from "The Birds of America," plate  CXXVIII
+By:       John James Audubon (1827-38)
+Licence:  CC0 (museum open access: the record flag isPublicDomain is true)
+Record:   https://www.metmuseum.org/art/collection/search/918294
+
+File:     hermit-thrush.jpg
+Work:     Hermit Thrush. Catharus guttatus [current name: Hermit Thrush. Turdus solitarius], from "The Birds of America," plate 58 [later LVIII]
+By:       John James Audubon (1829)
+Licence:  CC0 (museum open access: the record flag isPublicDomain is true)
+Record:   https://www.metmuseum.org/art/collection/search/918307
+
+File:     marsh-wren.jpg
+Work:     Marsh Wren. Troglodytes palustris [current name: Marsh Wren. Cistothorus palustris], from "The Birds of America," plate 98 [misnumbered, should be 100] [later C]
+By:       John James Audubon (1830)
+Licence:  CC0 (museum open access: the record flag isPublicDomain is true)
+Record:   https://www.metmuseum.org/art/collection/search/918308
+
+File:     hooded-warbler.jpg
+Work:     Hooded Warbler. Sylvia mitrata [current name: Hooded Warbler. Wilsonia citrina], from "The Birds of America," plate CX
+By:       John James Audubon (1831)
+Licence:  CC0 (museum open access: the record flag isPublicDomain is true)
+Record:   https://www.metmuseum.org/art/collection/search/918309
