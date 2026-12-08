@@ -7,6 +7,12 @@ var BirdsongLogic = (function () {
 
   // ---------------------------------------------------------------- constants
   var COLS = 5, WIRES = 6, TRIES = 6, DAYS = 30;
+  // Three levels a day, each with its own tune: the level is how many notes the tune has. Medium (5) is the game as
+  // it was first made, so its id is the shell's default variant '' and its tunes are the ones it always had.
+  // par is the range a level's par (below) must fall in. Note count alone barely moves par (a longer tune gives the
+  // dots more to show), so Easy keeps tunes the dots nearly give away and Hard keeps those they hardly help with.
+  var LEVELS = [{ id: 'easy', name: 'Easy', notes: 4, par: [1, 3] }, { id: '', name: 'Medium', notes: 5, par: [1, 5] },
+                { id: 'hard', name: 'Hard', notes: 6, par: [4, 5] }];
   var BEAT = 300;                                       // ms from one note of a tune to the next
   var NOTES = ['C5', 'D5', 'E5', 'G5', 'A5', 'C6'];     // wire 0 to wire 5: a five-note scale, so any tune is sweet
   var MIDI = [72, 74, 76, 79, 81, 84];
@@ -58,6 +64,14 @@ var BirdsongLogic = (function () {
   function rngFor(day, k, purpose) { return mulberry32(hashString('birdsong/day-' + day + '/' + k + '/' + purpose)); }
 
   // ---------------------------------------------------------------- small helpers
+  // The level of a tune n notes long, or of a level id; Medium for anything else.
+  function level(n) {
+    for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i].notes === n || LEVELS[i].id === n) return LEVELS[i];
+    return LEVELS[1];
+  }
+  function notesOf(n) { return level(n).notes; }
+  // A dice purpose for a level: Medium keeps the plain one, so its days never change.
+  function per(purpose, n) { return n === COLS ? purpose : purpose + '-' + n; }
   function clampDay(day) {
     var d = Math.floor(Number(day));
     if (!isFinite(d)) d = 1;
@@ -158,45 +172,54 @@ var BirdsongLogic = (function () {
     return candidates({ wires: wires || WIRES, shape: shape(tune), cols: blankCols(tune.length, wires || WIRES).map(function (c) { return { locked: null, struck: c.struck }; }) }).length;
   }
   // Why a tune will not do for a day, or null when it will.
-  function unfit(tune) {
-    var used = {}, n = 0, level = 0, i;
-    if (!tune || tune.length !== COLS) return 'length';
-    for (i = 0; i < COLS; i++) {
+  // len is the level's length, 5 notes when left out.
+  function unfit(tune, len) {
+    var used = {}, n = 0, flat = 0, i;
+    len = len || COLS;
+    if (!tune || tune.length !== len) return 'length';
+    for (i = 0; i < len; i++) {
       if (Math.floor(tune[i]) !== tune[i] || tune[i] < 0 || tune[i] >= WIRES) return 'range';
       if (!used[tune[i]]) { used[tune[i]] = true; n++; }
       if (i && Math.abs(tune[i] - tune[i - 1]) > HOP_MOST) return 'hop';
-      if (i && tune[i] === tune[i - 1]) level++;
+      if (i && tune[i] === tune[i - 1]) flat++;
     }
     if (n < DIFFERENT_LEAST) return 'flat';
-    if (level > LEVEL_MOST) return 'level';
+    if (flat > LEVEL_MOST) return 'level';
     if (shapeShare(tune) < SHARE_LEAST) return 'shape';
-    if (deafTries(tune) > DEAF_MOST) return 'deaf';
+    var p = deafTries(tune), range = level(len).par;
+    if (p > DEAF_MOST) return 'deaf';
+    if (p < range[0] || p > range[1]) return 'par';
     return null;
   }
-  function roll(day, k) {
-    var R = rngFor(day, k, 'tune'), t = [];
-    for (var i = 0; i < COLS; i++) t.push(Math.floor(R() * WIRES));
+  function roll(day, k, n) {
+    var R = rngFor(day, k, per('tune', n)), t = [];
+    for (var i = 0; i < n; i++) t.push(Math.floor(R() * WIRES));
     return t;
   }
-  // All thirty at once, since each must differ from every day before it, and in shape from the day before.
-  function buildTunes() {
+  // All thirty of a level at once, since each must differ from every day before it, and in shape from the day before.
+  function buildTunes(n) {
     var tunes = [], d, k, t, taken;
     for (d = 1; d <= DAYS; d++) {
       for (k = 0, t = null; k < 5000 && !t; k++) {
-        t = roll(d, k);
+        t = roll(d, k, n);
         taken = tunes.some(function (u) { return sameList(u, t); });
-        if (unfit(t) || taken || (d > 1 && sameList(shape(t), shape(tunes[d - 2]))) || (d === DAYS && sameList(shape(t), shape(tunes[0])))) t = null;
+        if (unfit(t, n) || taken || (d > 1 && sameList(shape(t), shape(tunes[d - 2]))) || (d === DAYS && sameList(shape(t), shape(tunes[0])))) t = null;
       }
       if (!t) throw new Error('Birdsong: no tune for day ' + d);
       tunes.push(t);
     }
     return tunes;
   }
-  var tuneCache = null;
-  function tuneFor(day) {
-    if (!tuneCache) tuneCache = buildTunes();
-    return tuneCache[clampDay(day) - 1].slice();
+  var tuneCache = {};
+  // The day's tune at a level: n is its notes (4, 5 or 6) or its id; Medium when left out.
+  function tuneFor(day, n) {
+    n = notesOf(n);
+    if (!tuneCache[n]) tuneCache[n] = buildTunes(n);
+    return tuneCache[n][clampDay(day) - 1].slice();
   }
+  // Par: the exact tries a player who cannot hear needs, going only by the dots and the marks. Never over DEAF_MOST,
+  // so every level's tune is certain by the sixth try with the sound off.
+  function par(day, n) { return deafTries(tuneFor(day, n)); }
   function birdFor(day) { return BIRDS[(clampDay(day) - 1) % BIRDS.length]; }
 
   // ---------------------------------------------------------------- the board
@@ -207,7 +230,7 @@ var BirdsongLogic = (function () {
     return { day: o.day || 0, tune: o.tune.slice(), wires: wires, scale: scale, most: o.tries || TRIES,
              cols: blankCols(o.tune.length, wires), tries: 0, history: [], won: false, over: false };
   }
-  function newGame(day) { day = clampDay(day); return create({ day: day, tune: tuneFor(day) }); }
+  function newGame(day, n) { day = clampDay(day); return create({ day: day, tune: tuneFor(day, n) }); }
   function practice() { return create(PRACTICE); }
   function clone(s) {
     return { day: s.day, tune: s.tune.slice(), wires: s.wires, scale: s.scale.slice(), most: s.most,
@@ -282,14 +305,16 @@ var BirdsongLogic = (function () {
   // A line to share that gives nothing away: a note for each right bird and a cross for each struck wire, try by try.
   function shareLine(state) {
     var rows = state.history.map(function (m) { return m.map(function (hit) { return hit ? '♪' : '×'; }).join(''); });
-    return 'Birdsong #' + state.day + ': ' + (state.won ? state.tries : 'X') + '/' + state.most + ' ' + rows.join(' ');
+    var n = state.tune.length;
+    return 'Birdsong #' + state.day + (n === COLS ? '' : ' ' + level(n).name) + ': ' + (state.won ? state.tries : 'X') + '/' + state.most + ' ' + rows.join(' ');
   }
 
   // ---------------------------------------------------------------- the stand-in flock
   // One sample player: an ear that is right some of the time, and a near miss when it is not.
-  function samplePlayer(day, i) {
-    var R = rngFor(day, i, 'player'), ear = 0.3 + R() * 0.5;
-    var end = playWith(newGame(day), function (s) {
+  function samplePlayer(day, i, n) {
+    n = notesOf(n);
+    var R = rngFor(day, i, per('player', n)), ear = 0.3 + R() * 0.5;
+    var end = playWith(newGame(day, n), function (s) {
       return s.cols.map(function (col, c) {
         var open = [], w, want = s.tune[c];
         if (col.locked) return col.wire;
@@ -303,20 +328,21 @@ var BirdsongLogic = (function () {
   }
   var crowdCache = {};
   // How the sample players did: how many took each number of tries, and the share who had it in three or fewer.
-  function crowd(day) {
-    day = clampDay(day);
-    if (!crowdCache[day]) {
-      var tries = [], i, n, quick = 0;
+  function crowd(day, n) {
+    day = clampDay(day); n = notesOf(n);
+    var key = day + '/' + n;
+    if (!crowdCache[key]) {
+      var tries = [], i, t, quick = 0;
       for (i = 0; i < TRIES; i++) tries.push(0);
-      for (i = 0; i < CROWD; i++) { n = samplePlayer(day, i); tries[n - 1]++; if (n <= 3) quick++; }
-      crowdCache[day] = { size: CROWD, tries: tries, quick: quick, share: Math.round(quick * 100 / CROWD) };
+      for (i = 0; i < CROWD; i++) { t = samplePlayer(day, i, n); tries[t - 1]++; if (t <= 3) quick++; }
+      crowdCache[key] = { size: CROWD, tries: tries, quick: quick, share: Math.round(quick * 100 / CROWD) };
     }
-    var c = crowdCache[day];
+    var c = crowdCache[key];
     return { size: c.size, tries: c.tries.slice(), quick: c.quick, share: c.share };
   }
 
   return {
-    COLS: COLS, WIRES: WIRES, TRIES: TRIES, DAYS: DAYS, BEAT: BEAT, NOTES: NOTES, MIDI: MIDI, SAMPLE: SAMPLE, SEMI: SEMI,
+    COLS: COLS, LEVELS: LEVELS, level: level, par: par, WIRES: WIRES, TRIES: TRIES, DAYS: DAYS, BEAT: BEAT, NOTES: NOTES, MIDI: MIDI, SAMPLE: SAMPLE, SEMI: SEMI,
     TUNE_VOL: TUNE_VOL, BIRDS: BIRDS, PRACTICE: PRACTICE, CROWD: CROWD,
     DIFFERENT_LEAST: DIFFERENT_LEAST, HOP_MOST: HOP_MOST, LEVEL_MOST: LEVEL_MOST, SHARE_LEAST: SHARE_LEAST, DEAF_MOST: DEAF_MOST,
     hashString: hashString, mulberry32: mulberry32, rngFor: rngFor, clampDay: clampDay, sameList: sameList,

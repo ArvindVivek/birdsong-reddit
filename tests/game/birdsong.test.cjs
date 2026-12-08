@@ -93,6 +93,48 @@ days(function (d) { TUNES.push(L.tuneFor(d)); });
   eq(L.unfit([0, 1, 2]), 'length', 'a short tune is turned away');
 })();
 
+// ---------------------------------------------------------------- three levels: Easy, Medium and Hard
+(function () {
+  eq(L.LEVELS.map(function (v) { return [v.id, v.name, v.notes]; }), [['easy', 'Easy', 4], ['', 'Medium', 5], ['hard', 'Hard', 6]], 'the three levels');
+  eq([L.level(4).name, L.level('hard').name, L.level(9).name, L.level().name], ['Easy', 'Hard', 'Medium', 'Medium'], 'a level by its notes or its id, Medium otherwise');
+  // Medium is the game as it was: the same thirty tunes with or without the level named.
+  days(function (d) { eq(L.tuneFor(d, 5), TUNES[d - 1], 'Medium day ' + d + ' is the day as it was'); eq(L.tuneFor(d, ''), TUNES[d - 1], 'Medium by id, day ' + d); });
+  var again = loadLogic();
+  L.LEVELS.forEach(function (v) {
+    var seen = {}, prev = null;
+    days(function (d) {
+      var t = L.tuneFor(d, v.notes), what = v.name + ' day ' + d, p = L.par(d, v.notes), k, s, r;
+      eq(t.length, v.notes, what + ' has ' + v.notes + ' notes');
+      eq(L.unfit(t, v.notes), null, what + ' is fit for a day');
+      ok(!seen[t.join('')], what + ' repeats day ' + seen[t.join('')]);
+      seen[t.join('')] = d;
+      if (prev) ok(!L.sameList(L.shape(t), L.shape(prev)), what + ' has the shape of the day before');
+      prev = t;
+      eq(again.tuneFor(d, v.notes), t, what + ' is the same on a fresh load');
+      eq(L.tuneFor(d, v.id), t, what + ' is the same by id');
+      // Par is exact: the tries a player who cannot hear needs, inside the level's range.
+      eq(p, L.deafTries(t), what + ': par is the deaf tries');
+      ok(p >= v.par[0] && p <= v.par[1], what + ': par ' + p + ' is outside ' + v.par.join('-'));
+      s = L.newGame(d, v.notes);
+      eq([s.cols.length, s.tune], [v.notes, t], what + ': the board has a column for each note');
+      r = singRight(s);
+      eq([r.won, r.state.tries], [true, 1], what + ': the tune sung right wins on the first try');
+      ok(new RegExp('^Birdsong #' + d + (v.id ? ' ' + v.name : '') + ': 1/6 [♪]{' + v.notes + '}$').test(L.shareLine(r.state)), what + ': the line to share is ' + L.shareLine(r.state));
+      for (k = 1, s = L.newGame(d, v.notes); k <= 2; k++) s = singWrong(s).state;
+      r = singRight(s);
+      eq([r.won, r.state.tries], [true, 3], what + ': solved on the third try');
+      ok(new RegExp('^Birdsong #' + d + (v.id ? ' ' + v.name : '') + ': 3/6( [♪×]{' + v.notes + '}){3}$').test(L.shareLine(r.state)), what + ': the line to share after three is ' + L.shareLine(r.state));
+      var c = L.crowd(d, v.notes);
+      eq([c.size, c.tries.length, c.tries.reduce(function (a, b) { return a + b; }, 0)], [40, 6, 40], what + ': forty sample players');
+      eq(L.crowd(d, v.notes), c, what + ': the same sample players every time');
+    });
+  });
+  // The levels are told apart by more than their length: Easy's par sits under Hard's on every day.
+  days(function (d) { ok(L.par(d, 4) < L.par(d, 6), 'day ' + d + ': Easy par ' + L.par(d, 4) + ' is not under Hard par ' + L.par(d, 6)); });
+  eq(L.crowd(1, 5), L.crowd(1), 'Medium sample players are the day as it was');
+  eq(L.unfit([0, 1, 2, 3, 4], 4), 'length', 'a five-note tune is turned away at Easy');
+})();
+
 // ---------------------------------------------------------------- the shape dots
 var ALL = everyTune();
 (function () {
@@ -371,5 +413,5 @@ if (fails.length) {
   console.log('FAIL birdsong: ' + fails.length + ' of ' + checks + ' checks failed');
   process.exit(1);
 } else {
-  console.log('PASS birdsong: ' + checks + ' checks, 30 days solvable, scored and different from the day before, certain by the sixth try with the sound off');
+  console.log('PASS birdsong: ' + checks + ' checks, 30 days at each of 3 levels solvable, scored and different from the day before, certain by the sixth try with the sound off');
 }
