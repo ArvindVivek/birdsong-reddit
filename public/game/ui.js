@@ -26,6 +26,12 @@
   function keepToday() {
     if (!state.practice && state.day === TODAY && state.game) Core.store.set(KEPT, { day: TODAY, game: state.game });
   }
+  // After a day, the end screen offers an earlier day as practice, newest first and round again. Never a later day:
+  // each day is a post of its own, and opening tomorrow's here would spoil it. On the first day there is none.
+  function practiceDay() {
+    if (TODAY <= 1) return 0;
+    return state.day > 1 && state.day <= TODAY ? state.day - 1 : TODAY - 1;
+  }
   function keptGame(day) {
     var k = Core.store.get(KEPT, null), g = k && k.game, fresh = L.newGame(day);
     if (day !== TODAY || !k || k.day !== day || !g || g.day !== day || !Array.isArray(g.cols) || g.cols.length !== fresh.cols.length) return null;
@@ -90,7 +96,7 @@
   // ---------------------------------------------------------------- drawing: the title block
   function drawHeader() {
     var bird = L.birdFor(state.day);
-    $('dayno').textContent = '#' + state.day;
+    $('dayno').textContent = '#' + state.day + (state.day === TODAY ? '' : ' · Practice');
     $('singer-name').textContent = capital(bird.name);
     plateInto($('plate'), bird);
   }
@@ -175,7 +181,7 @@
     $('shared').hidden = view !== 'community';
     $('hear').hidden = view === 'result';
     $('copy').hidden = view !== 'result';
-    $('main').textContent = play ? 'Sing' : view === 'result' ? 'Hear the flock' : 'Next day';
+    $('main').textContent = play ? 'Sing' : view === 'result' ? 'Hear the flock' : practiceDay() ? 'Practice' : 'Back tomorrow';
     refresh();
   }
 
@@ -456,7 +462,8 @@
     else if (b.id === 'main') {
       if (state.view === 'play') singNow();
       else if (state.view === 'result') { drawShared(); show('community'); flockSings(); }
-      else startDay(state.day % L.DAYS + 1, 0);
+      else if (practiceDay()) startDay(practiceDay(), 0);
+      else { callHear(false); flockSings(); }
     }
   });
 
@@ -602,10 +609,12 @@
         $('hear').click();
         expect(heard.slice(n).join() === 'tune', 'Hear again did not play the tune once');
       });
-      step('next day', function () {
+      step('practice day', function () {
+        var want = practiceDay();
         $('main').click();
-        expect(state.day === day % 30 + 1 && state.view === 'play' && state.game.tries === 0 && !state.game.over && birds() === 0, 'the next day did not start');
-        expect($('dayno').textContent === '#' + state.day && $('tries').textContent === '1/6' && count('dots', '.dot.on') === 5, 'the next day is not drawn fresh');
+        if (!want) { expect(state.day === day && state.view === 'community', 'the first day opened another day'); return; }
+        expect(state.day === want && want < day && state.view === 'play' && state.game.tries === 0 && !state.game.over && birds() === 0, 'the practice day did not start');
+        expect($('dayno').textContent === '#' + state.day + ' · Practice' && $('tries').textContent === '1/6' && count('dots', '.dot.on') === 5, 'the practice day is not drawn fresh');
         clean({ words: 16, goal: true });
       });
       step('tutorial: watch', function () {

@@ -11,6 +11,8 @@ type Mock = {
   record?: Record<string, unknown>;
   finished?: boolean;
   commented?: boolean;
+  /** Today's puzzle number (default 1). */
+  day?: number;
 };
 
 const stats = (players: number, beatPct: number, streak: number): Stats => ({
@@ -32,7 +34,7 @@ async function mockApi(page: Page, m: Mock): Promise<void> {
     if (path === 'init') {
       const loggedIn = !!m.username;
       const init: InitResponse = {
-        day: 1,
+        day: m.day ?? 1,
         username: m.username,
         record: loggedIn ? (m.record ?? {}) : {},
         stats: loggedIn && m.finished ? dayStats : null,
@@ -71,21 +73,22 @@ function watchErrors(page: Page, allowApiFailures: boolean): string[] {
   return errors;
 }
 
-/** Plays today's tune with real taps: perches a bird on the right wire in each column, then Sing. */
-async function playDay(page: Page): Promise<void> {
+/** Plays a day's tune with real taps: perches a bird on the right wire in each column, then Sing.
+ *  next is what the end screen's main button offers then: an earlier day to practice, or nothing on day 1. */
+async function playDay(page: Page, day = 1, next = 'Back tomorrow'): Promise<void> {
   await expect(page.locator('body')).not.toHaveClass(/booting/);
   await expect(page.locator('#main')).toBeVisible();
-  const tune = await page.evaluate(() => {
+  const tune = await page.evaluate((d) => {
     const w = window as unknown as { BirdsongLogic: { tuneFor(d: number): number[] } };
-    return w.BirdsongLogic.tuneFor(1);
-  });
+    return w.BirdsongLogic.tuneFor(d);
+  }, day);
   for (const [c, wire] of tune.entries()) await page.locator(`#board button[data-c="${c}"][data-w="${wire}"]`).click();
   await page.locator('#main').click();
   await expect(page.locator('#main')).toHaveText(/Hear the flock/, { timeout: 20_000 });
   await page.locator('#main').click();
   // #shared holds only absolutely placed pieces, so it has no box of its own: check the view instead.
   await expect(page.locator('#frame')).toHaveAttribute('data-view', 'community');
-  await expect(page.locator('#main')).toHaveText('Next day');
+  await expect(page.locator('#main')).toHaveText(next);
 }
 
 /** Every element with text inside #frame fits its own box, the panel it sits in, and the frame. */
@@ -168,10 +171,10 @@ test('server down: the game plays from local state and keeps its own end screen'
 });
 
 /** The end screen as a finished player sees it on reopening the post: no board, the stats, Share. */
-async function expectFinishedDay(page: Page, shareLabel: string): Promise<void> {
+async function expectFinishedDay(page: Page, shareLabel: string, next = 'Back tomorrow'): Promise<void> {
   await expect(page.locator('body')).not.toHaveClass(/booting/);
   await expect(page.locator('#frame')).toHaveAttribute('data-view', 'community');
-  await expect(page.locator('#main')).toHaveText('Next day');
+  await expect(page.locator('#main')).toHaveText(next);
   await expect(page.locator('#rd-stats')).toHaveText('1,234 played today · you did better than 87% · streak 4');
   await expect(page.locator('#rd-share')).toHaveText(shareLabel);
 }
@@ -224,5 +227,48 @@ test('logged in: reopening a day part played keeps the tries already sung', asyn
   await expect(page.locator('#tries')).toHaveText('2/6');
   await expect(page.locator('#board .tick')).toHaveCount(4);
   await expect(page.locator('#board .cross')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test('no later day is ever reachable: day 1 offers nothing after the end screen', async ({ page }) => {
+  const m: Mock = { username: 'tester', posted: {} };
+  const errors = watchErrors(page, false);
+  await mockApi(page, m);
+  await page.goto('/index.html#tut=0');
+  await playDay(page, 1, 'Back tomorrow');
+  await page.locator('#main').click();
+  await expect(page.locator('#frame')).toHaveAttribute('data-view', 'community');
+  await expect(page.locator('#dayno')).toHaveText('#1');
+  expect(errors).toEqual([]);
+});
+
+test('earlier days play as Practice: never sent to /api/done, never kept over today', async ({ page }, info) => {
+  const m: Mock = { username: 'tester', posted: {}, day: 3 };
+  const errors = watchErrors(page, false);
+  await mockApi(page, m);
+  await page.goto('/index.html#tut=0');
+  await playDay(page, 3, 'Practice');
+
+  await page.locator('#main').click();
+  await expect(page.locator('#dayno')).toHaveText('#2 · Practice');
+  await page.screenshot({ path: `${SHOTS}/practice-${info.project.name}.png` });
+  await playDay(page, 2, 'Practice');
+  // A practice end screen is the prototype's own: today's stats and Share are not laid over it.
+  await expect(page.locator('#rd-stats')).toBeHidden();
+  await expect(page.locator('#rd-share')).toBeHidden();
+  await page.screenshot({ path: `${SHOTS}/practice-end-${info.project.name}.png` });
+  await page.locator('#main').click();
+  await expect(page.locator('#dayno')).toHaveText('#1 · Practice');
+  await playDay(page, 1, 'Practice');
+  // Round again from the newest earlier day: never today+1.
+  await page.locator('#main').click();
+  await expect(page.locator('#dayno')).toHaveText('#2 · Practice');
+
+  expect(m.posted['done']).toEqual([{ day: 3, score: 1, mark: 3 }]);
+  const kept = await page.evaluate(() => (JSON.parse(localStorage.getItem('gotd-prototypes') ?? '{}') as Record<string, { day: number }>)['today:birdsong']);
+  expect(kept?.day).toBe(3);
+  await page.reload();
+  await expectFinishedDay(page, 'Share as a comment', 'Practice');
+  await expect(page.locator('#dayno')).toHaveText('#3');
   expect(errors).toEqual([]);
 });
