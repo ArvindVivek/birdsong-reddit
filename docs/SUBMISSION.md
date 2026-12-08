@@ -55,9 +55,6 @@ No, N/A
 - Source: https://github.com/ArvindVivek/birdsong-reddit (public)
 
 **Video demo link:** your YouTube link for `docs/media/demo.mp4` (title and description in `docs/media/YOUTUBE.md`).
-- Source: https://github.com/ArvindVivek/birdsong-reddit (public)
-
-**Video demo link:** your YouTube link for `docs/media/demo.mp4` (title and description in `docs/media/YOUTUBE.md`).
 
 ## Images
 
