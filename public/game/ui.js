@@ -7,34 +7,48 @@
   var L = window.BirdsongLogic, A = window.BirdsongArt;
   var $ = function (id) { return document.getElementById(id); };
   var frame = Core.mount($('frame'));
-  var SLUG = 'birdsong', NARROW = Core.opts.w === 320, COLW = NARROW ? 56 : 64, ROW = 44;
+  var SLUG = 'birdsong', NARROW = Core.opts.w === 320, ROW = 44;
+  // A column's width: six notes (Hard) take narrower columns so the board still fits between the poles at 320.
+  function colw(n) { return n > 5 ? (NARROW ? 48 : 58) : (NARROW ? 56 : 64); }
   // Where each engraved bird sits in its picture, as parts of 100 across and down, and how far the picture is scaled.
   // The pictures are scaled and masked by a round plate, and nothing else is done to them.
   var CROP = { 'song-sparrow.jpg': [45, 45, 118], 'marsh-wren.jpg': [48, 52, 130], 'gray-catbird.jpg': [50, 44, 108], 'hooded-warbler.jpg': [50, 50, 112],
                'hermit-thrush.jpg': [50, 50, 108], 'chipping-sparrow.jpg': [50, 42, 122], 'bay-breasted-warbler.jpg': [48, 52, 110] };
   // The columns that go wrong on each try of the made-up game the demo pictures show.
   var PLAN = [[1, 2, 4], [2, 4], []];
-  var state = { day: Core.day(L.DAYS), game: null, vis: [], view: 'play', practice: false, tutor: null, started: false,
+  // notes: the level being played (4, 5 or 6 notes); pick: the level chosen on the first screen; cursor: the last earlier day practiced.
+  var state = { day: Core.day(L.DAYS), game: null, vis: [], view: 'start', practice: false, tutor: null, started: false, notes: 5, pick: 5, cursor: 0,
                 busy: null, run: 0, stopTune: null, tuneEnds: 0, dotsLit: false, reported: null, turn: 0, flyers: [], feathers: [] };
   var heard = [];   // every sound asked for, in order: the self-test counts them
 
   // ---------------------------------------------------------------- today, kept (the daily shell's contract)
-  // Today's game is kept in the store after every move, so reopening the post gives the day back as it was, and a
-  // finished day opens on its end screen instead of being played again. Only today's day is kept: a replay of
-  // another day (Next day) must never overwrite it.
+  // Today's game at each level is kept in the store after every move, so reopening the post gives the day back as
+  // it was, and a finished level opens on its end screen instead of being played again. The record is
+  // { day, games: { [level id]: game }, last: level id }. Only today's day is kept: practice of an earlier day
+  // must never overwrite it.
   var TODAY = state.day, KEPT = 'today:' + SLUG;
-  function keepToday() {
-    if (!state.practice && state.day === TODAY && state.game) Core.store.set(KEPT, { day: TODAY, game: state.game });
+  function keptAll() {
+    var k = Core.store.get(KEPT, null);
+    if (!k || k.day !== TODAY) return { day: TODAY, games: {}, last: null };
+    if (k.game && !k.games) return { day: TODAY, games: { '': k.game }, last: '' };   // kept before there were levels: Medium
+    return { day: TODAY, games: k.games && typeof k.games === 'object' ? k.games : {}, last: typeof k.last === 'string' ? k.last : null };
   }
-  // After a day, the end screen offers an earlier day as practice, newest first and round again. Never a later day:
-  // each day is a post of its own, and opening tomorrow's here would spoil it. On the first day there is none.
+  function keepToday() {
+    var k, id;
+    if (state.practice || state.day !== TODAY || !state.game) return;
+    k = keptAll(); id = L.level(state.notes).id;
+    k.games[id] = state.game; k.last = id;
+    Core.store.set(KEPT, k);
+  }
+  // The first screen offers an earlier day as practice, newest first and round again. Never a later day: each day
+  // is a post of its own, and opening tomorrow's here would spoil it. On the first day there is none.
   function practiceDay() {
     if (TODAY <= 1) return 0;
-    return state.day > 1 && state.day <= TODAY ? state.day - 1 : TODAY - 1;
+    return state.cursor > 1 && state.cursor <= TODAY ? state.cursor - 1 : TODAY - 1;
   }
-  function keptGame(day) {
-    var k = Core.store.get(KEPT, null), g = k && k.game, fresh = L.newGame(day);
-    if (day !== TODAY || !k || k.day !== day || !g || g.day !== day || !Array.isArray(g.cols) || g.cols.length !== fresh.cols.length) return null;
+  function keptGame(day, n) {
+    var g = day === TODAY ? keptAll().games[L.level(n).id] : null, fresh = L.newGame(day, n);
+    if (!g || g.day !== day || !Array.isArray(g.cols) || g.cols.length !== fresh.cols.length) return null;
     return g;
   }
 
@@ -111,6 +125,7 @@
   function buildBoard() {
     var g = state.game, n = g.cols.length, html = '<div class="pole l"></div><div class="pole r"></div>', c, w;
     frame.style.setProperty('--cols', String(n));
+    frame.style.setProperty('--colw', colw(n) + 'px');
     for (c = 0; c < n; c++) html += '<div class="band" style="--i:' + c + '"></div>';
     for (w = 0; w < g.wires; w++) html += '<i class="wire" data-wire="' + w + '" style="top:' + ((g.wires - 1 - w) * ROW + ROW / 2) + 'px;height:' + (2 + (g.wires - 1 - w) * 0.5) + 'px"></i>';
     for (w = g.wires - 1; w >= 0; w--) for (c = 0; c < n; c++) html += '<button type="button" data-c="' + c + '" data-w="' + w + '"></button>';
@@ -134,8 +149,8 @@
 
   // ---------------------------------------------------------------- drawing: the shape dots
   function buildDots(lit) {
-    var d = L.dots(state.game.tune), html = '<svg aria-hidden="true">', on = lit ? ' on' : '', i;
-    function x(i) { return (i + 0.5) * COLW; }
+    var d = L.dots(state.game.tune), w = colw(d.length), html = '<svg aria-hidden="true">', on = lit ? ' on' : '', i;
+    function x(i) { return (i + 0.5) * w; }
     function y(i) { return 35 - d[i] * 6.5; }
     for (i = 1; i < d.length; i++) html += '<line class="' + on + '" x1="' + x(i - 1) + '" y1="' + y(i - 1) + '" x2="' + x(i) + '" y2="' + y(i) + '"/>';
     html += '</svg>';
@@ -163,6 +178,11 @@
   // ---------------------------------------------------------------- drawing: the controls and the sky
   function refresh() {
     var g = state.game, play = state.view === 'play', ready = play && !state.busy && L.ready(g);
+    if (state.view === 'start') {
+      $('main').classList.remove('wait'); $('sun').classList.add('ready');
+      frame.style.setProperty('--warm', '0'); frame.style.setProperty('--drift', '0');
+      return;
+    }
     // The count is the try the player is on. While a try is sung and marked it stays on that try, and steps on when the marks have landed.
     var n = g.over || state.busy ? g.tries : Math.min(g.tries + 1, g.most);
     $('main').classList.toggle('wait', play && !ready);
@@ -173,29 +193,62 @@
     frame.style.setProperty('--drift', String(state.practice ? 0 : g.tries));
   }
   function show(view) {
-    var play = view === 'play';
+    var play = view === 'play', start = view === 'start';
     state.view = view;
     frame.setAttribute('data-view', view);
-    $('goal').hidden = !play; $('dots').hidden = !play; $('board').hidden = !play; $('tries').hidden = !play;
+    $('goal').hidden = !play && !start; $('dots').hidden = !play; $('board').hidden = !play; $('tries').hidden = !play;
+    $('goal').textContent = start ? 'Pick a level for today.' : 'Copy the tune the bird plays.';
+    $('levels').hidden = !start;
     $('result').hidden = view !== 'result';
     $('shared').hidden = view !== 'community';
-    $('hear').hidden = view === 'result';
+    $('hear').hidden = view === 'result' || start;
     $('copy').hidden = view !== 'result';
-    $('main').textContent = play ? 'Sing' : view === 'result' ? 'Hear the flock' : practiceDay() ? 'Practice' : 'Back tomorrow';
+    $('main').textContent = play ? 'Sing' : view === 'result' ? 'Hear the flock' : start ? startLabel() : 'Levels';
     refresh();
+  }
+
+  // ---------------------------------------------------------------- drawing: the first screen, the three levels
+  // Each level is today's tune at a length of its own: Easy 4 notes, Medium 5, Hard 6. Medium is chosen to begin with.
+  function levelStatus(g) {
+    if (!g) return '';
+    if (g.over) return 'Done · ' + (g.won ? g.tries : 'X') + '/' + g.most;
+    return g.tries || L.perched(g).some(function (w) { return w != null; }) ? 'In progress' : '';
+  }
+  function startLabel() {
+    var g = keptGame(TODAY, state.pick);
+    return g && g.over ? 'See result' : g && levelStatus(g) ? 'Keep going' : 'Play';
+  }
+  function drawLevels() {
+    var html = '', want = practiceDay();
+    L.LEVELS.forEach(function (lv) {
+      var on = lv.notes === state.pick;
+      html += '<button type="button" class="lvl' + (on ? ' on' : '') + '" data-n="' + lv.notes + '" aria-pressed="' + on + '">' +
+        '<span class="lvl-name"><b>' + lv.name + '</b><span>' + lv.notes + ' notes</span></span>' +
+        '<span class="lvl-st">' + levelStatus(keptGame(TODAY, lv.notes)) + '</span></button>';
+    });
+    if (want) html += '<button type="button" id="practice">Practice day #' + want + '</button>';
+    $('levels').innerHTML = html;
+  }
+  function showStart() {
+    state.turn++;
+    if (state.busy) { state.busy.drop(); state.busy = null; }
+    if (state.cancelHold) { state.cancelHold(); state.cancelHold = null; }
+    hush(); Core.fx.clear(); callHear(false);
+    state.day = TODAY;
+    drawHeader(); drawLevels(); show('start');
   }
 
   // ---------------------------------------------------------------- drawing: the result
   // The engraved bird, the verdict, the tune written on the wires, and the tries the sample players took.
   function drawResult() {
-    var g = state.game, bird = L.birdFor(state.day), crowd = L.crowd(state.day), most = Math.max.apply(null, crowd.tries), tall = NARROW ? 30 : 36, html = '', i, w, me;
+    var g = state.game, bird = L.birdFor(state.day), crowd = L.crowd(state.day, g.tune.length), most = Math.max.apply(null, crowd.tries), tall = NARROW ? 30 : 36, html = '', i, w, me;
     plateInto($('bigplate'), bird);
     $('headline').textContent = L.headline(g);
     $('score-n').textContent = '0';
     $('score-of').textContent = 'of ' + g.most;
     $('sung').innerHTML = 'Today\'s singer: <b>' + bird.name + '</b>';
     for (w = 0; w < L.WIRES; w++) html += '<i class="sw" style="top:calc(24px + ' + (L.WIRES - 1 - w) + ' * var(--step))"></i>';
-    for (i = 0; i < g.tune.length; i++) html += A.BIRD.replace('<svg ', '<svg style="left:' + ((i + 0.5) * 20) + '%;top:calc(24px + ' + (L.WIRES - 1 - g.tune[i]) + ' * var(--step))" ');
+    for (i = 0; i < g.tune.length; i++) html += A.BIRD.replace('<svg ', '<svg style="left:' + ((i + 0.5) * 100 / g.tune.length) + '%;top:calc(24px + ' + (L.WIRES - 1 - g.tune[i]) + ' * var(--step))" ');
     $('staff').innerHTML = html;
     for (html = '', i = 0; i < L.TRIES; i++) {
       me = g.won && g.tries === i + 1;
@@ -210,11 +263,12 @@
   // ---------------------------------------------------------------- drawing: the shared screen
   // The flock, three birds to a note, on the wires of today's tune.
   function drawShared() {
-    var g = state.game, crowd = L.crowd(state.day), left = (Core.opts.w - L.COLS * COLW) / 2, html = '<div class="pole l"></div><div class="pole r"></div>', w, c, k;
+    var g = state.game, n = g.tune.length, cw = colw(n), crowd = L.crowd(state.day, n), left = (Core.opts.w - n * cw) / 2,
+        spread = Math.min(18, Math.round(cw * 0.3)), html = '<div class="pole l"></div><div class="pole r"></div>', w, c, k;
     function y(w) { return (L.WIRES - 1 - w) * 36 + 28; }
     for (w = 0; w < L.WIRES; w++) html += '<i class="wire" style="top:' + y(w) + 'px;height:' + (2 + (L.WIRES - 1 - w) * 0.4) + 'px"></i>';
     for (c = 0; c < g.tune.length; c++) for (k = -1; k <= 1; k++) {
-      html += A.BIRD.replace('<svg ', '<svg data-c="' + c + '" style="left:' + (left + (c + 0.5) * COLW + k * 18) + 'px;top:' + y(g.tune[c]) + 'px" ');
+      html += A.BIRD.replace('<svg ', '<svg data-c="' + c + '" style="left:' + (left + (c + 0.5) * cw + k * spread) + 'px;top:' + y(g.tune[c]) + 'px" ');
     }
     $('flock').innerHTML = html;
     $('share-n').textContent = crowd.share + '%';
@@ -273,7 +327,11 @@
     state.game = r.state;
     keepToday();
     // The hub hears of the end of the day before anything is celebrated.
-    if (r.over && !state.practice) { state.reported = { score: r.state.tries, mark: L.mark(r.state), share: L.shareLine(r.state) }; Core.report('done', state.reported); }
+    // Each level is its own variant, with its own stats; Medium is the plain one ('').
+    if (r.over && !state.practice) {
+      state.reported = { score: r.state.tries, mark: L.mark(r.state), share: L.shareLine(r.state), variant: L.level(state.notes).id };
+      Core.report('done', state.reported);
+    }
     seq = state.busy = makeSeq();
     refresh();
     playTune(L.schedule(before, g.scale), function (i, note) { hop(note.col, note.wire); twang(note.wire); });
@@ -339,19 +397,21 @@
   function toResult() { state.cancelHold = null; Core.fx.clear(); drawResult(); show('result'); }
 
   // ---------------------------------------------------------------- a day
-  function startDay(day, wait) {
+  // A day at a level (4, 5 or 6 notes). The shell hears of the day and its level, so its end screen shows that level's stats.
+  function startDay(day, wait, n) {
     var turn = ++state.turn, kept;
     if (state.busy) { state.busy.drop(); state.busy = null; }
     if (state.cancelHold) { state.cancelHold(); state.cancelHold = null; }
     hush(); Core.fx.clear(); callHear(false);
-    kept = Core.opts.demo ? null : keptGame(day);
-    state.day = day; state.game = kept || L.newGame(day); state.practice = false; state.started = true; state.run = 0; state.reported = null;
+    state.notes = n = L.level(n || state.notes).notes;
+    kept = Core.opts.demo ? null : keptGame(day, n);
+    state.day = day; state.game = kept || L.newGame(day, n); state.practice = false; state.started = true; state.run = 0; state.reported = null;
     frame.classList.remove('practice');
     drawHeader(); buildBoard(); buildDots(!!kept);
-    Core.reportDay(day);
+    Core.report('day', { day: day, variant: L.level(n).id });
     // A finished day reopens on its end screen; its finish was reported when it was played, so it is not again.
     if (kept && kept.over) {
-      state.reported = { score: kept.tries, mark: L.mark(kept), share: L.shareLine(kept) };
+      state.reported = { score: kept.tries, mark: L.mark(kept), share: L.shareLine(kept), variant: L.level(n).id };
       drawResult(); drawShared(); show('community');
       return;
     }
@@ -406,7 +466,7 @@
     if (state.cancelHold) { state.cancelHold(); toResult(); }
     hush(); callHear(false);
     // Help can be asked for at any time, so the day as it stands is kept and given back.
-    saved = state.started ? { game: state.game, view: state.view, lit: state.dotsLit } : null;
+    saved = state.started || state.view === 'start' ? { game: state.game, view: state.view, lit: state.dotsLit } : null;
     state.turn++;
     state.practice = true; state.run = 0;
     frame.classList.add('practice');
@@ -431,7 +491,7 @@
           done: function () { return state.game.won && !state.busy; } }
       ],
       doneSay: 'Now copy today\'s tune.',
-      go: 'Play today',
+      go: saved && saved.view !== 'start' ? 'Back to the tune' : 'Pick a level',
       hand: A.HAND, tip: A.TIP,
       allow: '#sound',
       // The step sound is the same pluck. It is left out where a tune or the player's own note is already sounding.
@@ -442,7 +502,7 @@
         Core.tutorialSeen(SLUG);
         if (state.busy) { state.busy.drop(); state.busy = null; }
         hush();
-        if (!saved) { startDay(state.day, 0); return; }
+        if (!saved || saved.view === 'start') { showStart(); return; }
         state.game = saved.game;
         buildBoard(); buildDots(saved.lit); show(saved.view);
         if (saved.view === 'play' && !saved.lit) hearTune();
@@ -455,6 +515,13 @@
     var b = ev.target.closest('button'), off;
     if (!b || b.closest('.tut')) return;
     if (b.parentNode === $('board')) { tapCell(b); return; }
+    if (b.classList.contains('lvl')) {
+      state.pick = +b.getAttribute('data-n');
+      pluck(L.SEMI[state.pick - 1]);
+      drawLevels(); show('start');
+      return;
+    }
+    if (b.id === 'practice') { state.cursor = practiceDay(); startDay(state.cursor, 0, state.pick); return; }
     if (b.id === 'help') openTutorial();
     else if (b.id === 'sound') { off = Core.sound.toggle(); drawSound(); if (off) { hush(); callHear(false); } else pluck(L.SEMI[5]); }
     else if (b.id === 'hear') { callHear(false); endReveal(); if (state.view === 'community') flockSings(); else if (state.view === 'play' && !state.game.over) hearTune(); }
@@ -462,8 +529,8 @@
     else if (b.id === 'main') {
       if (state.view === 'play') singNow();
       else if (state.view === 'result') { drawShared(); show('community'); flockSings(); }
-      else if (practiceDay()) startDay(practiceDay(), 0);
-      else { callHear(false); flockSings(); }
+      else if (state.view === 'start') startDay(TODAY, 0, state.pick);
+      else showStart();
     }
   });
 
@@ -475,7 +542,11 @@
     $('sun').insertAdjacentHTML('afterbegin', A.rays(9));
     drawSound();
     if (Core.wantsTutorial(SLUG)) { openTutorial(); return; }
-    startDay(state.day, 400);
+    // A reopened post gives back the level last played today, as it was; otherwise the first screen, Medium chosen.
+    var k = demo ? null : keptAll(), last = k && k.last != null && keptGame(TODAY, L.level(k.last).notes) ? L.level(k.last).notes : 0;
+    if (last) { state.pick = last; startDay(TODAY, 400, last); }
+    else if (demo === 'play' || demo === 'result' || demo === 'community') startDay(TODAY, 400, 5);
+    else showStart();
     if (demo === 'play') demoPlay();
     if (demo === 'result' || demo === 'community') demoEnd(demo);
     if (demo === 'selftest') selftest();
@@ -491,7 +562,29 @@
       function birds() { return $('board').querySelectorAll('.bird').length; }
       function count(id, sel) { return $(id).querySelectorAll(sel).length; }
       var day = state.day, tut, n;
+      function levelCard(notes) { return $('levels').querySelector('.lvl[data-n="' + notes + '"]'); }
 
+      // Inside the daily shell the page is hidden until the shell has booted, so the screens are measured after that.
+      step('the page is shown', function () {
+        return new Promise(function (done) {
+          (function look() { if (document.body.classList.contains('booting')) window.setTimeout(look, 50); else done(); })();
+        });
+      });
+      step('the levels', function () {
+        expect(state.view === 'start' && !$('levels').hidden && $('board').hidden, 'the page did not open on the levels');
+        expect(count('levels', '.lvl') === 3 && levelCard(5).classList.contains('on') && count('levels', '.lvl.on') === 1, 'Medium is not the one level chosen');
+        expect(/Easy\s*4 notes/.test(levelCard(4).textContent) && /Medium\s*5 notes/.test(levelCard(5).textContent) && /Hard\s*6 notes/.test(levelCard(6).textContent), 'a level does not say its number of notes');
+        expect($('main').textContent === 'Play' && $('dayno').textContent === '#' + day, 'the first screen has no Play, or the wrong day');
+        expect(!!$('practice') === (day > 1), 'the practice button is wrong for day ' + day);
+        clean({ words: 24, goal: true });
+        levelCard(6).click();
+        expect(levelCard(6).classList.contains('on') && !levelCard(5).classList.contains('on'), 'Hard could not be chosen');
+        clean({ words: 24, goal: true });
+        levelCard(5).click();
+        heard.length = 0;
+        $('main').click();
+        expect(state.view === 'play' && state.notes === 5, 'Play did not open Medium');
+      });
       step('first screen', function () {
         var bird = L.birdFor(day);
         expect(words($('goal').textContent) <= 8, 'the goal line is over eight words');
@@ -611,11 +704,14 @@
       });
       step('practice day', function () {
         var want = practiceDay();
+        expect($('main').textContent === 'Levels', 'the shared screen has no way back to the levels');
         $('main').click();
-        if (!want) { expect(state.day === day && state.view === 'community', 'the first day opened another day'); return; }
+        expect(state.view === 'start' && levelCard(5).classList.contains('on'),'Levels did not open the first screen');
+        if (!want) { expect(state.day === day && !$('practice'), 'the first day offers another day'); return; }
+        $('practice').click();
         expect(state.day === want && want < day && state.view === 'play' && state.game.tries === 0 && !state.game.over && birds() === 0, 'the practice day did not start');
         expect($('dayno').textContent === '#' + state.day + ' · Practice' && $('tries').textContent === '1/6' && count('dots', '.dot.on') === 5, 'the practice day is not drawn fresh');
-        clean({ words: 16, goal: true });
+        clean({ words: 17, goal: true });   // the title says Practice, one word more
       });
       step('tutorial: watch', function () {
         $('help').click();
@@ -652,12 +748,29 @@
         expect(state.game.won, 'the practice tune was not finished');
         return Core.wait(40);
       });
-      step('tutorial: play today', function () {
-        expect(tut.getAttribute('data-step') === 'go' && frame.querySelector('.tut-go'), 'no Play today button');
+      step('tutorial: back to the day', function () {
+        expect(tut.getAttribute('data-step') === 'go' && frame.querySelector('.tut-go'), 'no button back to the day');
         clean();
+        // Help was asked for on a practice day, or on day 1 (which has none) on the first screen.
+        var back = practiceDay() ? 'Back to the tune' : 'Pick a level';
+        expect(frame.querySelector('.tut-go').textContent === back, 'the last button does not say ' + back);
         frame.querySelector('.tut-go').click();
-        expect(!frame.querySelector('.tut') && !state.practice && count('board', 'button') === 30 && state.game.tries === 0, 'today did not come back after the tutorial');
-        clean({ words: 16, goal: true });
+        expect(!frame.querySelector('.tut') && !state.practice, 'the tutorial did not close');
+        if (back === 'Pick a level') expect(state.view === 'start' && !$('levels').hidden, 'the first screen did not come back after the tutorial');
+        else expect(count('board', 'button') === 30 && state.game.tries === 0, 'the day did not come back after the tutorial');
+        clean({ words: 24, goal: true });
+      });
+      [[6, 'Hard'], [4, 'Easy']].forEach(function (lv) {
+        step(lv[1] + ': the board fits', function () {
+          showStart();
+          levelCard(lv[0]).click();
+          $('main').click();
+          expect(state.view === 'play' && state.game.tune.length === lv[0], lv[1] + ' did not open with ' + lv[0] + ' notes');
+          expect(count('board', 'button') === 6 * lv[0] && count('dots', '.dot') === lv[0], lv[1] + ' is not six wires by ' + lv[0] + ' columns');
+          clean({ words: 16, goal: true });
+          tap(0, 2); tap(lv[0] - 1, 4);
+          clean({ words: 16, goal: true });
+        });
       });
     });
   }
