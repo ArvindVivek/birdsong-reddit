@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Birdsong</title>
+<link rel="stylesheet" href="/core/core.css">
+<link rel="stylesheet" href="/assets/fonts/fredoka/fredoka-wdth-wght.css">
+<link rel="stylesheet" href="/game/birdsong.css">
+<script type="module" src="./shell/bridge.ts"></script>
+</head>
+<body class="booting">
+<div id="boot" role="status" aria-label="Loading"><i></i></div>
+<main id="frame" data-view="play">
+  <div id="scene" aria-hidden="true">
+    <div id="glow"></div>
+    <svg id="hills" viewBox="0 0 390 512" preserveAspectRatio="none">
+      <path class="far" d="M-60 512 V350 C0 322 56 300 112 324 C152 341 196 302 244 297 C304 291 344 331 450 308 V512 Z"/>
+      <path class="mid" d="M-60 512 V412 C16 382 72 374 132 398 C192 421 252 374 312 382 C362 388 402 405 450 398 V512 Z"/>
+      <path class="near" d="M-60 512 V468 C40 446 120 458 195 452 C270 446 340 464 450 454 V512 Z"/>
+    </svg>
+    <div id="ground"></div>
+  </div>
+
+  <header id="top">
+    <div id="plate" role="img" aria-label="Today's singer"></div>
+    <div id="title">
+      <p id="nameline"><b id="name">Birdsong</b> <span id="dayno">#1</span></p>
+      <p id="singer">Today's singer</p>
+      <p id="singer-name"></p>
+    </div>
+    <button type="button" id="help" aria-label="How to play">?</button>
+    <button type="button" id="sound" aria-label="Sound is on"></button>
+  </header>
+
+  <p id="goal" data-goal>Copy the tune the bird plays.</p>
+  <div id="dots" role="img" aria-label="The shape of the tune"></div>
+  <div id="board" data-board></div>
+
+  <section id="result" hidden>
+    <div id="medal">
+      <div id="bigplate" role="img" aria-label="Today's singer"></div>
+      <div id="verdict">
+        <h2 id="headline"></h2>
+        <p id="score"><span class="small">Try</span> <b id="score-n">0</b> <span class="small" id="score-of">of 6</span></p>
+      </div>
+    </div>
+    <p id="sung"></p>
+    <div id="staff" data-board role="img" aria-label="Today's tune on the wires"></div>
+    <div id="bars"></div>
+    <p id="bars-label">sample players</p>
+  </section>
+
+  <section id="shared" hidden>
+    <div id="flock" data-board role="img" aria-label="The flock on the wires of today's tune"></div>
+    <p id="share"><b id="share-n">0%</b> <span id="share-say">of sample players needed three tries or fewer.</span></p>
+    <p id="thread">Did you play by ear or by the dots?</p>
+  </section>
+
+  <footer id="foot">
+    <button type="button" id="hear" class="disc" aria-label="Hear the tune again">Hear<br>again</button>
+    <button type="button" id="copy" class="disc" hidden>Copy</button>
+    <span id="sun"><button type="button" id="main" data-main>Sing</button></span>
+    <span id="tries" aria-label="Try 1 of 6">1/6</span>
+  </footer>
+</main>
+</body>
+</html>
