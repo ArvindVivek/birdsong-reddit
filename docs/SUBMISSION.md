@@ -1,61 +1,84 @@
 # Devpost submission: Birdsong
 
-## Name (60 max)
+Copy each field into the Devpost form as is.
+
+## Project overview
+
+**Project name** (60 characters max)
 
 Birdsong: a daily tune to copy
 
-## Pitch (200 max)
+**Elevator pitch** (200 characters max)
 
-A bird sings a tune. Perch birds on the wires to copy it in six tries, at Easy, Medium or Hard, then see how everyone on the subreddit did. A new bird and new tunes every day.
+A bird sings a short tune and you perch birds on the wires to copy it in six tries. There are three levels and a new bird every day, and afterward you see how the rest of the subreddit did.
 
-## About (Markdown, 350 words max)
+## Project details
 
+**About the project**
+
+```markdown
 ### Inspiration
 
-Daily word puzzles turned a five-minute habit into a shared conversation. We wanted the same feeling with sound instead of letters: something you can play with your ears, where everyone hears the same little song each morning.
+Daily word puzzles turned a five-minute habit into something people talk about together, and I kept wondering what that would feel like with sound instead of letters, where everyone on the subreddit hears the same little song each morning. Birds on wires at dawn felt right, since a row of wires already looks like a music staff.
 
 ### What it does
 
-Each day a different bird sings. Pick a level: Easy is a 4-note tune, Medium 5 and Hard 6, each its own daily puzzle. Place one bird on a wire for each note, higher wires for higher notes, and press Sing. The birds show which notes were right. You get six tries. Then see how many played that level today, how many you beat and your streak, and share your result as a comment in one tap. Earlier days replay as practice. A three-step guide teaches by playing, so nothing needs reading first.
+Each day a different engraved songbird sings a short tune, and you perch one bird on a wire for each note, with higher wires ringing higher notes, then tap the sun to sing it back. Every right note gets a tick and stays locked in place, while a wrong one leaves a cross on that wire in that column for the rest of the day, so each try narrows things down.
 
-### How we built it
+- You pick a level on the first screen: Easy is a 4-note tune, Medium has 5 notes and Hard has 6, and each level is its own daily puzzle.
+- You get six tries, and Hear again replays the day's tune whenever you want it.
+- A row of dots above the wires shows whether each note steps up, down or stays level, so you can play with the sound off.
+- When you finish, the result card shows how many real players at your level needed each number of tries, plus your streak and a button that shares your result as a comment (under three players it just says "You're one of the first to play today").
 
-Birdsong is a Devvit Web app. The game is a plain HTML and TypeScript page that runs inside the post. A small Hono server on Devvit stores each player's record and streak in Redis, counts today's results, and posts a new puzzle every day on a schedule. We wrote this server as a reusable "daily shell" so the same backend can run other daily games.
+Earlier days replay as practice, and a three-step guide teaches the game by having you play a tiny tune, so nothing needs to be read first.
 
-### Challenges we ran into
+### How I built it
 
-The post shows the game in a small inline frame, so every screen had to work at 390 by 512 pixels and on narrow phones. Browser storage is wiped with each app version, so progress lives on the server, and the game still plays if the server is down.
+Birdsong is a Devvit Web app. The game itself is a plain HTML and TypeScript page that runs inline in the post, and a small Hono server on Devvit keeps each player's record and streak in Redis, with result tallies keyed per day and per level. Results are counted once per player, day and level, so a second finish never skews the stats, and a scheduler makes one new post just after midnight Pacific every day.
 
-### Accomplishments that we're proud of
+I wrote that server as a reusable "daily shell", and since the game never talks to the server directly (the shell hands it the day and listens for the finish), Stud Swap, Stopgap and Clackworks now run on the same backend with a thin adapter each.
 
-The first screen tells you what to do in one line, and the guide teaches the rest by doing. Every tune is checked to be solvable with the sound off: in 3 tries or fewer on Easy, 4 to 5 on Hard.
+Every tune comes from a seeded generator, and a tune is only used if a solver that can't hear anything finishes it from the dots and the marks alone within the level's par range, which is 1 to 3 tries on Easy and 4 to 5 on Hard.
 
-### What we learned
+### Challenges I ran into
 
-Sound puzzles need visual feedback as much as audio: the line of dots showing the tune going up and down made the game click for new players.
+Honestly the hardest part was the frame, because the post shows the game in a 390 by 512 window and it also has to work on narrow phones, so I ended up writing a fit test that opens every screen at 13 window sizes and three pixel densities and checks that each piece of text actually sits inside its box. It also turned out that browser storage is wiped with each app version, so progress lives on the server, while the game still plays locally if the server is down.
+
+### Accomplishments I'm proud of
+
+I'm proud that the first screen tells you what to do in one line and the guide handles the rest by doing. I'm also happy that the game is fair to someone playing on mute, since the tests prove that every wrong try strikes a wire in each open column, so for Medium's 7776 possible tunes the sixth try is always forced and right.
+
+### What I learned
+
+Sound puzzles need visual feedback as much as audio, and the line of dots showing the tune going up and down was what made the game click for new players. Using one recorded pluck pitched to exact notes on a five-note scale also sounded far better than the generated tones I started with.
 
 ### What's next
 
-More birds, leaderboards for each level, and weekly themes picked by the subreddit.
+The first thing I'd add is a leaderboard for each level, since the server already ranks every finish by mark and tries. Showing the day's fastest players would give regulars a reason to try Hard, and it fits the daily format because everyone is working on the exact same tune.
 
-## Built with
+After that I'd like more birds and weekly themes chosen by the subreddit, such as a week of only high tunes or only tunes that start low. Letting the community vote on the theme would give the daily thread something people help shape, and since a theme is just another filter on the seeded generator, each week would still pass the par check before it goes out.
+```
+
+**Built with**
 
 devvit, reddit, typescript, hono, redis, vite, web-audio, playwright, vitest
 
-## Ported?
+**"Try it out" links**
 
-No, N/A
-
-## Links
-
-- Reddit username: u/Individual-Job-9355
-- App page: https://developers.reddit.com/apps/birdsong-daily
-- Test subreddit: https://www.reddit.com/r/birdsong_daily_dev
 - Demo post (day #1): https://www.reddit.com/r/birdsong_daily_dev/comments/1yfq6n5
+- App page: https://developers.reddit.com/apps/birdsong-daily
 - Source: https://github.com/ArvindVivek/birdsong-reddit (public)
 
 **Video demo link:** your YouTube link for `docs/media/demo.mp4` (title and description in `docs/media/YOUTUBE.md`).
 
-## Images
+## Additional info
+
+- Reddit username: u/Individual-Job-9355
+- developers.reddit.com app page: https://developers.reddit.com/apps/birdsong-daily
+- Link to test post: https://www.reddit.com/r/birdsong_daily_dev/comments/1yfq6n5 (test subreddit: https://www.reddit.com/r/birdsong_daily_dev)
+- Is this submission a ported game? No
+- Link to the original game: N/A
+
+## Media
 
 `docs/media/thumbnail.png`, `docs/media/gallery-1.png`, `docs/media/gallery-2.png`, `docs/media/gallery-3.png` (1500x1000, regenerate with `npm run media`).
