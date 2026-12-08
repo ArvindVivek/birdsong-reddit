@@ -128,7 +128,14 @@ export async function dayStats(
     const others = counted ? players - 1 : players;
     beatPct = others > 0 ? Math.round((worse / others) * 100) : 100;
   }
-  return { players, markCounts, beatPct, streak };
+  // The dist hash is keyed by rank (rankOf), which holds the mark and the score: read them back out.
+  const scores: Record<string, number> = {};
+  for (const [rank, c] of Object.entries(dist)) {
+    const r = Number(rank), s = r % (GAME.maxScore + 1);
+    const key = `${Math.floor(r / (GAME.maxScore + 1))}:${GAME.lowerScoreIsBetter ? GAME.maxScore - s : s}`;
+    if (n(c) > 0) scores[key] = (scores[key] ?? 0) + n(c);
+  }
+  return { players, markCounts, scores, beatPct, streak };
 }
 
 async function streakOf(deps: Deps, userId: string): Promise<StreakRecord | null> {

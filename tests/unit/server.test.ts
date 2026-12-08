@@ -106,7 +106,7 @@ describe('variants', () => {
     await done(deps, alice, 2, { day: 2, score: 4, mark: 2, variant: '5' });
     await done(deps, bob, 2, { day: 2, score: 2, mark: 3, variant: '5' });
     const b = await statsFor(deps, bob, 2, { day: '2', variant: '5' });
-    expect(b).toEqual({ stats: { players: 2, markCounts: { 1: 0, 2: 1, 3: 1 }, beatPct: 100, streak: 1 } });
+    expect(b).toEqual({ stats: { players: 2, markCounts: { 1: 0, 2: 1, 3: 1 }, scores: { '2:4': 1, '3:2': 1 }, beatPct: 100, streak: 1 } });
     const out = await statsFor(deps, null, 2, { variant: '5' });
     expect(out).toMatchObject({ stats: { players: 2, beatPct: 0, streak: 0 } });
     expect(await statsFor(deps, bob, 2, { day: '1' })).toMatchObject({ stats: { players: 0 } });
@@ -130,6 +130,8 @@ describe('stats math', () => {
     if ('ok' in c) throw new Error('unexpected error');
     expect(c.stats.players).toBe(3);
     expect(c.stats.markCounts).toEqual({ 1: 1, 2: 1, 3: 1 });
+    // Each real result by mark and score: a loss after six tries stays apart from a win in six.
+    expect(c.stats.scores).toEqual({ '1:6': 1, '2:4': 1, '3:2': 1 });
     expect(c.stats.beatPct).toBe(100);
     const b = await init(deps, 1, bob);
     expect(b.stats?.beatPct).toBe(50);

@@ -20,6 +20,8 @@ export type Stats = {
   players: number;
   /** How many of them ended on each mark. */
   markCounts: { 1: number; 2: number; 3: number };
+  /** How many of them ended on each result, keyed "mark:score" (e.g. "3:2", Birdsong's tune caught in two tries). */
+  scores: Record<string, number>;
   /** Percent of the other players the viewer's result beat (0-100); 0 when the viewer has no result. */
   beatPct: number;
   /** The viewer's live daily streak; 0 when logged out. A day counts if any variant was finished. */

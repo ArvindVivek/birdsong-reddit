@@ -39,6 +39,7 @@ type Mark = 1 | 2 | 3;                          // 1 lost, 2 solved, 3 solved we
 type Stats = {
   players: number;                              // finished this day (in this variant)
   markCounts: { 1: number; 2: number; 3: number };
+  scores: Record<string, number>;               // players by result, keyed "mark:score" (read back from the rank tally)
   beatPct: number;                              // % of the other players the viewer's result beat; 100 when alone; 0 with no result
   streak: number;                               // the viewer's daily streak; 0 logged out
 };
@@ -81,7 +82,8 @@ type Shell = {
 
 `src/client/game/game.ts` exports `GAME_SCRIPTS` (the game's files under `public/`, in load order) and `mountGame(shell, core)`, which draws the Reddit touches into the game's own end screen:
 
-- one line: "{players} played today · you did better than {beatPct}% · streak {n}" ("You are the first to finish today" when alone);
+- one line: "{players} played today · you did better than {beatPct}% · streak {n}" ("You're one of the first to play today" in place of the count and percentage while fewer than 3 have played);
+- `window.BirdsongHost.stats(level id)`: today's real stats for that level, which the result card draws as bars of real players by tries (yours marked "You"); none (practice, a past day, server down) and the bars are left out.
 - a "Share as a comment" button that posts the game's share line;
 - logged out, "Log in to keep your streak" in place of the streak, which opens Reddit's login.
 
