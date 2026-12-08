@@ -1,0 +1,109 @@
+// Birdsong's adapter to the daily shell: the scripts to load after Core, and the small Reddit
+// touches drawn into the game's own end screen. Swap this file (and game.css) to port another game.
+//
+// Birdsong's end screen is the shared view (#shared): the flock on the wires, a cream panel with
+// the sample players' share, the gold Hear again and Next day, and a cream thread line at the foot.
+// Once today's finish arrives with community stats, two pieces are laid over that view, in the same
+// slots and the same paper and ink:
+//   #rd-stats  over the sample panel: "{players} played today · you did better than {beatPct}% · streak {n}"
+//   #rd-share  over the thread line:  "Share as a comment" (posts the game's own share line)
+// With no stats (the server could not be reached) nothing is laid over and the prototype's screen stands.
+import type { Stats } from '../../shared/api';
+import type { CommentOutcome, CoreApi, Finish, Shell } from '../shell/types';
+import './game.css';
+
+/** Loaded in this order after /core/core.js. */
+export const GAME_SCRIPTS = ['/game/sounds.js', '/game/logic.js', '/game/art.js', '/game/ui.js'];
+
+const SHARE_LABEL = 'Share as a comment';
+const OUTCOME_LABEL: Record<CommentOutcome, string> = {
+  ok: 'Shared as a comment',
+  already: 'Already shared today',
+  login: SHARE_LABEL,
+  error: 'Could not share. Tap to try again',
+};
+
+const count = (n: number) => n.toLocaleString('en-US');
+
+/** The stats line split so its leading number can be drawn large: lead + ' ' + rest is the line. */
+export function statsLine(stats: Stats, loggedIn: boolean): { lead: string; rest: string } {
+  const parts: string[] = [];
+  if (stats.players <= 1) parts.push('You are the first to finish today');
+  else {
+    parts.push(`${count(stats.players)} played today`);
+    if (stats.beatPct !== null) parts.push(`you did better than ${stats.beatPct}%`);
+  }
+  if (loggedIn) parts.push(`streak ${count(stats.streak)}`);
+  const text = parts.join(' · ');
+  const m = /^(\d[\d,]*) (.*)$/.exec(text);
+  return m ? { lead: m[1] ?? '', rest: m[2] ?? '' } : { lead: '', rest: text };
+}
+
+export function mountGame(shell: Shell, core: CoreApi): void {
+  const shared = document.getElementById('shared');
+  if (!shared) return;
+  const loggedIn = shell.username !== null;
+  // The logged-out panel carries a third line (the login note); on the 320 layout the large number
+  // leaves too little room for it, so there the number stays in the sentence.
+  const bigLead = loggedIn || core.opts.w > 320;
+
+  const panel = document.createElement('div');
+  panel.id = 'rd-stats';
+  panel.hidden = true;
+  const lead = document.createElement('b');
+  const rest = document.createElement('span');
+  const words = document.createElement('p');
+  words.append(rest);
+  panel.append(lead, ' ', words);
+  if (!loggedIn) {
+    const login = document.createElement('button');
+    login.type = 'button';
+    login.id = 'rd-login';
+    login.textContent = 'Log in to keep your streak';
+    login.addEventListener('click', () => shell.promptLogin());
+    words.append(login);
+  }
+
+  const share = document.createElement('button');
+  share.type = 'button';
+  share.id = 'rd-share';
+  share.hidden = true;
+  share.textContent = SHARE_LABEL;
+
+  shared.append(panel, share);
+
+  let text: string | null = null;
+  const settle = (outcome: CommentOutcome) => {
+    share.textContent = OUTCOME_LABEL[outcome];
+    share.disabled = outcome === 'ok' || outcome === 'already';
+  };
+  if (shell.init?.commented) settle('already');
+
+  share.addEventListener('click', () => {
+    if (!text || share.disabled) return;
+    if (!loggedIn) {
+      shell.promptLogin();
+      return;
+    }
+    share.disabled = true;
+    share.textContent = 'Sharing...';
+    void shell.shareAsComment(text).then((outcome) => {
+      if (outcome === 'login') shell.promptLogin();
+      settle(outcome);
+    });
+  });
+
+  shell.onFinish((f: Finish) => {
+    if (!f.stats) return;
+    const line = statsLine(f.stats, loggedIn);
+    const split = bigLead && line.lead !== '';
+    lead.textContent = split ? line.lead : '';
+    lead.hidden = !split;
+    rest.textContent = split || !line.lead ? line.rest : `${line.lead} ${line.rest}`;
+    panel.hidden = false;
+    if (f.share) {
+      text = f.share;
+      share.hidden = false;
+    }
+  });
+}
