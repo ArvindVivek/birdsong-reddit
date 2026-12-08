@@ -10,7 +10,7 @@ Birdsong: a daily tune to copy
 
 **Elevator pitch** (200 characters max)
 
-A bird sings a short tune and you perch birds on the wires to copy it in six tries. There are three levels and a new bird every day, and afterward you see how the rest of the subreddit did.
+A daily music puzzle on Reddit where a bird sings a short tune and you copy it by placing birds on wires, with higher wires for higher notes. You get six tries, and there's a new tune every day.
 
 ## Project details
 
