@@ -18,6 +18,20 @@
                 busy: null, run: 0, stopTune: null, tuneEnds: 0, dotsLit: false, reported: null, turn: 0, flyers: [], feathers: [] };
   var heard = [];   // every sound asked for, in order: the self-test counts them
 
+  // ---------------------------------------------------------------- today, kept (the daily shell's contract)
+  // Today's game is kept in the store after every move, so reopening the post gives the day back as it was, and a
+  // finished day opens on its end screen instead of being played again. Only today's day is kept: a replay of
+  // another day (Next day) must never overwrite it.
+  var TODAY = state.day, KEPT = 'today:' + SLUG;
+  function keepToday() {
+    if (!state.practice && state.day === TODAY && state.game) Core.store.set(KEPT, { day: TODAY, game: state.game });
+  }
+  function keptGame(day) {
+    var k = Core.store.get(KEPT, null), g = k && k.game, fresh = L.newGame(day);
+    if (day !== TODAY || !k || k.day !== day || !g || g.day !== day || !Array.isArray(g.cols) || g.cols.length !== fresh.cols.length) return null;
+    return g;
+  }
+
   Core.sound.load(window.SOUNDS);
 
   // ---------------------------------------------------------------- sound
@@ -226,6 +240,7 @@
     r = L.perch(g, c, w);
     if (!r.ok) return;
     state.game = r.state;
+    keepToday();
     state.vis[c] = copyCol(r.state.cols[c]);
     paintCol(c);
     hush();
@@ -250,6 +265,7 @@
     for (c = 0; c < g.cols.length; c++) if (!g.cols[c].locked) open.push(c);
     r = L.sing(g);
     state.game = r.state;
+    keepToday();
     // The hub hears of the end of the day before anything is celebrated.
     if (r.over && !state.practice) { state.reported = { score: r.state.tries, mark: L.mark(r.state), share: L.shareLine(r.state) }; Core.report('done', state.reported); }
     seq = state.busy = makeSeq();
@@ -318,14 +334,22 @@
 
   // ---------------------------------------------------------------- a day
   function startDay(day, wait) {
-    var turn = ++state.turn;
+    var turn = ++state.turn, kept;
     if (state.busy) { state.busy.drop(); state.busy = null; }
     if (state.cancelHold) { state.cancelHold(); state.cancelHold = null; }
     hush(); Core.fx.clear(); callHear(false);
-    state.day = day; state.game = L.newGame(day); state.practice = false; state.started = true; state.run = 0; state.reported = null;
+    kept = Core.opts.demo ? null : keptGame(day);
+    state.day = day; state.game = kept || L.newGame(day); state.practice = false; state.started = true; state.run = 0; state.reported = null;
     frame.classList.remove('practice');
-    drawHeader(); buildBoard(); buildDots(false); show('play');
+    drawHeader(); buildBoard(); buildDots(!!kept);
     Core.reportDay(day);
+    // A finished day reopens on its end screen; its finish was reported when it was played, so it is not again.
+    if (kept && kept.over) {
+      state.reported = { score: kept.tries, mark: L.mark(kept), share: L.shareLine(kept) };
+      drawResult(); drawShared(); show('community');
+      return;
+    }
+    show('play');
     // The bird plays the tune as the board opens. The dots step in with it, and stay.
     Core.soon(wait || 0, function () {
       if (state.turn !== turn || state.practice || state.view !== 'play') return;

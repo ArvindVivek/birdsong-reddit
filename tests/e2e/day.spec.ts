@@ -3,7 +3,15 @@ import type { DoneResponse, InitResponse, Stats } from '../../src/shared/api';
 
 const SHOTS = 'test-results/shots';
 
-type Mock = { username: string | null; failApi?: boolean; posted: Record<string, unknown[]> };
+/** A fake server that remembers like the real one: the stored record, today's finish, the comment. */
+type Mock = {
+  username: string | null;
+  failApi?: boolean;
+  posted: Record<string, unknown[]>;
+  record?: Record<string, unknown>;
+  finished?: boolean;
+  commented?: boolean;
+};
 
 const stats = (players: number, beatPct: number, streak: number): Stats => ({
   players,
@@ -20,16 +28,32 @@ async function mockApi(page: Page, m: Mock): Promise<void> {
     if (m.failApi) return route.fulfill({ status: 503, body: '' });
     const json = (data: unknown, status = 200) =>
       route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) });
+    const dayStats = stats(1234, 87, m.username ? 4 : 0);
     if (path === 'init') {
-      const init: InitResponse = { day: 1, username: m.username, record: {}, stats: null };
+      const loggedIn = !!m.username;
+      const init: InitResponse = {
+        day: 1,
+        username: m.username,
+        record: loggedIn ? (m.record ?? {}) : {},
+        stats: loggedIn && m.finished ? dayStats : null,
+        commented: loggedIn && !!m.commented,
+      };
       return json(init);
     }
+    if (path === 'stats') return json({ stats: dayStats });
     if (path === 'done') {
-      const done: DoneResponse = { stats: stats(1234, 87, m.username ? 4 : 0) };
+      if (m.username) m.finished = true;
+      const done: DoneResponse = { stats: dayStats };
       return json(done);
     }
-    if (path === 'store') return json({ ok: true });
-    if (path === 'comment') return json({ ok: true });
+    if (path === 'store') {
+      if (m.username) m.record = (body as { record: Record<string, unknown> }).record;
+      return json({ ok: true });
+    }
+    if (path === 'comment') {
+      m.commented = true;
+      return json({ ok: true });
+    }
     return json({}, 404);
   });
 }
@@ -140,5 +164,65 @@ test('server down: the game plays from local state and keeps its own end screen'
   await expect(page.locator('#thread')).toHaveText('Did you play by ear or by the dots?');
   expect(await overflowing(page)).toEqual([]);
   await page.screenshot({ path: `${SHOTS}/end-offline-${info.project.name}.png` });
+  expect(errors).toEqual([]);
+});
+
+/** The end screen as a finished player sees it on reopening the post: no board, the stats, Share. */
+async function expectFinishedDay(page: Page, shareLabel: string): Promise<void> {
+  await expect(page.locator('body')).not.toHaveClass(/booting/);
+  await expect(page.locator('#frame')).toHaveAttribute('data-view', 'community');
+  await expect(page.locator('#main')).toHaveText('Next day');
+  await expect(page.locator('#rd-stats')).toHaveText('1,234 played today · you did better than 87% · streak 4');
+  await expect(page.locator('#rd-share')).toHaveText(shareLabel);
+}
+
+test('logged in: reopening a finished day lands on its end screen, from this browser or the server', async ({ page }, info) => {
+  const m: Mock = { username: 'tester', posted: {} };
+  const errors = watchErrors(page, false);
+  await mockApi(page, m);
+  await page.goto('/index.html#tut=0');
+  await playDay(page);
+  await page.locator('#rd-share').click();
+  await expect(page.locator('#rd-share')).toHaveText('Shared as a comment');
+
+  await page.reload();
+  await expectFinishedDay(page, 'Already shared today');
+  expect(await overflowing(page)).toEqual([]);
+  await page.screenshot({ path: `${SHOTS}/reopen-finished-${info.project.name}.png` });
+
+  // Another device: nothing in this browser, so the end screen comes from the record on the server.
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await expectFinishedDay(page, 'Already shared today');
+  expect(m.posted['done']).toHaveLength(1);
+  expect(errors).toEqual([]);
+});
+
+test('logged in: reopening a day part played keeps the tries already sung', async ({ page }) => {
+  const m: Mock = { username: 'tester', posted: {} };
+  const errors = watchErrors(page, false);
+  await mockApi(page, m);
+  await page.goto('/index.html#tut=0');
+  await expect(page.locator('body')).not.toHaveClass(/booting/);
+  const tune = await page.evaluate(() => {
+    const w = window as unknown as { BirdsongLogic: { tuneFor(d: number): number[] } };
+    return w.BirdsongLogic.tuneFor(1);
+  });
+  // One try with the first note wrong: four notes lock, the first is struck out.
+  for (const [c, wire] of tune.entries()) {
+    const w = c === 0 ? (wire + 1) % 6 : wire;
+    await page.locator(`#board button[data-c="${c}"][data-w="${w}"]`).click();
+  }
+  await page.locator('#main').click();
+  await expect(page.locator('#tries')).toHaveText('2/6', { timeout: 20_000 });
+  await expect(page.locator('#board .tick')).toHaveCount(4);
+
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await expect(page.locator('body')).not.toHaveClass(/booting/);
+  await expect(page.locator('#frame')).toHaveAttribute('data-view', 'play');
+  await expect(page.locator('#tries')).toHaveText('2/6');
+  await expect(page.locator('#board .tick')).toHaveCount(4);
+  await expect(page.locator('#board .cross')).toHaveCount(1);
   expect(errors).toEqual([]);
 });
