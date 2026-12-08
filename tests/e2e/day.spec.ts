@@ -1,0 +1,155 @@
+import { expect, test, type Page, type Route } from '@playwright/test';
+import type { DoneResponse, InitResponse, Stats } from '../../src/shared/api';
+
+const SHOTS = 'test-results/shots';
+
+type Mock = { username: string | null; failApi?: boolean; commented?: boolean; posted: Record<string, unknown[]> };
+
+const stats = (players: number, beatPct: number | null, streak: number): Stats => ({
+  players,
+  markCounts: { 1: 0, 2: players - 1, 3: 1 },
+  beatPct,
+  streak,
+});
+
+async function mockApi(page: Page, m: Mock): Promise<void> {
+  await page.route('**/api/**', async (route: Route) => {
+    const path = new URL(route.request().url()).pathname.replace('/api/', '');
+    const body: unknown = route.request().postDataJSON() as unknown;
+    (m.posted[path] ??= []).push(body);
+    if (m.failApi) return route.fulfill({ status: 503, body: '' });
+    const json = (data: unknown, status = 200) =>
+      route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) });
+    if (path === 'init') {
+      const init: InitResponse = {
+        day: 1,
+        username: m.username,
+        record: null,
+        stats: stats(0, null, 0),
+        result: null,
+        commented: m.commented ?? false,
+      };
+      return json(init);
+    }
+    if (path === 'done') {
+      const done: DoneResponse = {
+        stats: stats(1234, 87, m.username ? 4 : 0),
+        result: { score: 1, mark: 3 },
+        recorded: m.username !== null,
+      };
+      return json(done);
+    }
+    if (path === 'store') return json({ ok: true });
+    if (path === 'comment') return json({ ok: true, commentId: 't1_x' });
+    return json({}, 404);
+  });
+}
+
+/** Watches for console errors and failed page errors; the mock's own 503s are expected when failApi. */
+function watchErrors(page: Page, allowApiFailures: boolean): string[] {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page.on('console', (msg) => {
+    if (msg.type() !== 'error') return;
+    const t = msg.text();
+    if (allowApiFailures && (/status of 503/.test(t) || /^shell:/.test(t))) return;
+    errors.push(t);
+  });
+  return errors;
+}
+
+/** Plays today's tune with real taps: perches a bird on the right wire in each column, then Sing. */
+async function playDay(page: Page): Promise<void> {
+  await expect(page.locator('body')).not.toHaveClass(/booting/);
+  await expect(page.locator('#main')).toBeVisible();
+  const tune = await page.evaluate(() => {
+    const w = window as unknown as { BirdsongLogic: { tuneFor(d: number): number[] } };
+    return w.BirdsongLogic.tuneFor(1);
+  });
+  for (const [c, wire] of tune.entries()) await page.locator(`#board button[data-c="${c}"][data-w="${wire}"]`).click();
+  await page.locator('#main').click();
+  await expect(page.locator('#main')).toHaveText(/Hear the flock/, { timeout: 20_000 });
+  await page.locator('#main').click();
+  // #shared holds only absolutely placed pieces, so it has no box of its own: check the view instead.
+  await expect(page.locator('#frame')).toHaveAttribute('data-view', 'community');
+  await expect(page.locator('#main')).toHaveText('Next day');
+}
+
+/** Every element with text inside #frame fits its own box, the panel it sits in, and the frame. */
+async function overflowing(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const frameEl = document.getElementById('frame')!;
+    const frame = frameEl.getBoundingClientRect();
+    const bad: string[] = [];
+    const out = (r: DOMRect, box: DOMRect) => r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 1 || r.bottom > box.bottom + 1;
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>('#frame *'))) {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height || el.closest('[hidden]') || !el.textContent?.trim()) continue;
+      const name = `${el.id || el.tagName}: ${el.textContent.trim().slice(0, 40)}`;
+      const clipped = el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
+      if (clipped && getComputedStyle(el).overflow !== 'visible') bad.push(`clipped ${name}`);
+      if (out(r, frame)) bad.push(`outside the frame ${name}`);
+      const panel = el.offsetParent;
+      if (panel instanceof HTMLElement && panel !== frameEl && panel.closest('#frame') && out(r, panel.getBoundingClientRect()))
+        bad.push(`outside its panel ${name}`);
+    }
+    return bad;
+  });
+}
+
+test('logged in: a full day ends on the stats line and shares as a comment', async ({ page }, info) => {
+  const m: Mock = { username: 'tester', posted: {} };
+  const errors = watchErrors(page, false);
+  await mockApi(page, m);
+  await page.goto('/index.html#tut=0');
+  await playDay(page);
+
+  const statsEl = page.locator('#rd-stats');
+  await expect(statsEl).toBeVisible();
+  await expect(statsEl).toHaveText('1,234 played today · you did better than 87% · streak 4');
+  expect(m.posted['done']).toEqual([{ day: 1, score: 1, mark: 3 }]);
+
+  const share = page.locator('#rd-share');
+  await expect(share).toHaveText('Share as a comment');
+  await expect(page.locator('#rd-stats b')).toBeInViewport();
+  expect(await overflowing(page)).toEqual([]);
+  await page.screenshot({ path: `${SHOTS}/end-logged-in-${info.project.name}.png` });
+
+  await share.click();
+  await expect(share).toHaveText('Shared as a comment');
+  await expect(share).toBeDisabled();
+  const sent = m.posted['comment']?.[0] as { text: string };
+  expect(sent.text).toMatch(/^Birdsong #1: 1\/6( [♪×]{5})+$/);
+  expect(errors).toEqual([]);
+});
+
+test('logged out: the day still counts locally and asks to log in to keep the streak', async ({ page }, info) => {
+  const m: Mock = { username: null, posted: {} };
+  const errors = watchErrors(page, false);
+  await mockApi(page, m);
+  await page.goto('/index.html#tut=0');
+  await playDay(page);
+
+  await expect(page.locator('#rd-stats')).toContainText('1,234 played today · you did better than 87%');
+  await expect(page.locator('#rd-stats')).not.toContainText('streak 0');
+  await expect(page.locator('#rd-login')).toHaveText('Log in to keep your streak');
+  await expect(page.locator('#rd-share')).toHaveText('Share as a comment');
+  expect(await overflowing(page)).toEqual([]);
+  await page.screenshot({ path: `${SHOTS}/end-logged-out-${info.project.name}.png` });
+  expect(errors).toEqual([]);
+});
+
+test('server down: the game plays from local state and keeps its own end screen', async ({ page }, info) => {
+  const m: Mock = { username: null, failApi: true, posted: {} };
+  const errors = watchErrors(page, true);
+  await mockApi(page, m);
+  await page.goto('/index.html#tut=0');
+  await playDay(page);
+
+  await expect(page.locator('#rd-stats')).toBeHidden();
+  await expect(page.locator('#rd-share')).toBeHidden();
+  await expect(page.locator('#thread')).toHaveText('Did you play by ear or by the dots?');
+  expect(await overflowing(page)).toEqual([]);
+  await page.screenshot({ path: `${SHOTS}/end-offline-${info.project.name}.png` });
+  expect(errors).toEqual([]);
+});
