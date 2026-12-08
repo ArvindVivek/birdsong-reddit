@@ -6,6 +6,8 @@ Devvit Web 0.15.6 app `birdsong-daily`. The prototype game runs unchanged inside
 
 `npm run gate`: game rules (`node tests/game/birdsong.test.cjs`), Vitest (server + stats line), `tsc --build`, ESLint, `vite build`, Playwright (`tests/e2e`, 390x512 and 320 wide, /api mocked). Screenshots land in `test-results/shots/`.
 
+The `fit` project (`tests/e2e/fit.spec.ts`) runs every screen at 13 window sizes (phones, landscape, Reddit's 552x512 inline and 717x640 popup, tablet, desktop) at DPR 1-3 and measures the text itself: each text fits its element, each text Range sits inside its painted box, no sideways page scroll, every control on screen. The `sheet` project then writes `test-results/fit/sheet-1.png` (phones) and `sheet-2.png` (wider): look at them after any layout change. Fix a misfit at its cause (a shorter label, a smaller size), never with `overflow: hidden`.
+
 ## Rules
 
 - Never `devvit publish`. Install only on the private test subreddit. Never touch r/UkiyoDuels or r/ukiyo_duels_dev.
@@ -26,4 +28,7 @@ Devvit Web 0.15.6 app `birdsong-daily`. The prototype game runs unchanged inside
 - The first `devvit upload` of a new app stops at a "Please open Reddit to continue" link that the owner must open in a browser.
 - `npm run media` writes the Devpost images to `docs/media/` (1500x1000).
 - The shell keeps `body.booting` (frame hidden) until init returns, so the in-page selftest waits for it first: an audit run while hidden fails with "no goal line in view".
+- Fredoka's content box is 1.15em, so a `line-height: 1` line spills its box (the fit check caught the 40px stat count). Use 1.2 or more.
+- The window around the scaled frame is drawn by `body` in `birdsong.css`: its band stops use `--H` (half the frame's height on screen) and the hill heights at the frame's edges. If you move the hills in `index.html`, update those numbers and the frame's 2px edge columns too, or the bands step and a light hairline shows at fractional scales.
+- Never `pkill -f tests/e2e/serve.mjs`: every game repo has that path, so it kills other agents' servers. Free port 4331 by PID (`lsof -ti tcp:4331`).
 - Client CSS imports need `"types": ["vite/client"]` in `tools/tsconfig.client.json`.
