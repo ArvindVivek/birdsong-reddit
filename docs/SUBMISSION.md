@@ -52,6 +52,12 @@ No, N/A
 - App page: https://developers.reddit.com/apps/birdsong-daily
 - Test subreddit: https://www.reddit.com/r/birdsong_daily_dev
 - Demo post (day #1): https://www.reddit.com/r/birdsong_daily_dev/comments/1yfq6n5
+- Source: https://github.com/ArvindVivek/birdsong-reddit (public)
+
+**Video demo link:** your YouTube link for `docs/media/demo.mp4` (title and description in `docs/media/YOUTUBE.md`).
+- Source: https://github.com/ArvindVivek/birdsong-reddit (public)
+
+**Video demo link:** your YouTube link for `docs/media/demo.mp4` (title and description in `docs/media/YOUTUBE.md`).
 
 ## Images
 
