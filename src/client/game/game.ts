@@ -71,7 +71,6 @@ export function mountGame(shell: Shell, core: CoreApi): void {
 
   shared.append(panel, share);
 
-  let text: string | null = null;
   const settle = (outcome: CommentOutcome) => {
     share.textContent = OUTCOME_LABEL[outcome];
     share.disabled = outcome === 'ok' || outcome === 'already';
@@ -79,7 +78,15 @@ export function mountGame(shell: Shell, core: CoreApi): void {
   // A reopened post: today's result was already shared, so the key says so instead of offering it again.
   if (shell.init?.commented) settle('already');
 
+  // Each level (variant) is its own finish with its own stats and share line; the end screen shows
+  // the level that is open.
+  type Shown = { lead: string; rest: string; split: boolean; share: string | null };
+  const finishes = new Map<string, Shown>();
+  let variant = '';
+  const current = () => finishes.get(variant);
+
   share.addEventListener('click', () => {
+    const text = current()?.share;
     if (!text || share.disabled) return;
     if (!loggedIn) {
       shell.promptLogin();
@@ -95,26 +102,27 @@ export function mountGame(shell: Shell, core: CoreApi): void {
 
   // The pieces belong to today's end screen only: an earlier day played as practice keeps the
   // prototype's own screen.
-  let hasStats = false;
   let onToday = true;
   const sync = () => {
-    panel.hidden = !hasStats || !onToday;
-    share.hidden = !hasStats || !text || !onToday;
+    const f = current();
+    if (f) {
+      lead.textContent = f.split ? f.lead : '';
+      lead.hidden = !f.split;
+      rest.textContent = f.split || !f.lead ? f.rest : `${f.lead} ${f.rest}`;
+    }
+    panel.hidden = !f || !onToday;
+    share.hidden = !f || !f.share || !onToday;
   };
-  shell.onDay((_day, isToday) => {
+  shell.onDay((_day, isToday, v) => {
     onToday = isToday;
+    variant = v;
     sync();
   });
 
   shell.onFinish((f: Finish) => {
     if (!f.stats) return;
     const line = statsLine(f.stats, loggedIn);
-    const split = bigLead && line.lead !== '';
-    lead.textContent = split ? line.lead : '';
-    lead.hidden = !split;
-    rest.textContent = split || !line.lead ? line.rest : `${line.lead} ${line.rest}`;
-    hasStats = true;
-    if (f.share) text = f.share;
+    finishes.set(f.variant, { ...line, split: bigLead && line.lead !== '', share: f.share ?? finishes.get(f.variant)?.share ?? null });
     sync();
   });
 }

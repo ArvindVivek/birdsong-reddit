@@ -123,7 +123,7 @@ async function boot(): Promise<void> {
   if (loggedIn && JSON.stringify(record) !== JSON.stringify(init?.record ?? {})) save();
 
   const finishers: ((f: Finish) => void)[] = [];
-  const dayWatchers: ((day: number, isToday: boolean) => void)[] = [];
+  const dayWatchers: ((day: number, isToday: boolean, variant: string) => void)[] = [];
   const emit = (f: Finish) => finishers.forEach((cb) => cb(f));
 
   const postDone = async (result: DayResult, variant: string, share: string | null) => {
@@ -172,7 +172,8 @@ async function boot(): Promise<void> {
       current = data.day;
       if (todays === null) todays = data.day;
       if (current > day) console.error(`shell: the game opened day ${current}, later than today's ${day}`);
-      for (const cb of dayWatchers) cb(current, current === todays);
+      const variant = typeof data.variant === 'string' ? data.variant : DEFAULT_VARIANT;
+      for (const cb of dayWatchers) cb(current, current === todays, variant);
     }
     if (type === 'done' && current === todays && (data.mark === 1 || data.mark === 2 || data.mark === 3) && typeof data.score === 'number') {
       const result: DayResult = { score: data.score, mark: data.mark };

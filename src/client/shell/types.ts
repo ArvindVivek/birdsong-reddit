@@ -33,8 +33,9 @@ export type Shell = {
    *  per kept finish when a post is reopened after finishing (restored: true). */
   onFinish(cb: (f: Finish) => void): void;
   /** Calls back each time the game opens a day: isToday is false for an earlier day played as
-   *  practice, whose end screen must not carry today's stats or Share. */
-  onDay(cb: (day: number, isToday: boolean) => void): void;
+   *  practice, whose end screen must not carry today's stats or Share. variant is the level the game
+   *  opened ("" unless it reported one), so an end screen shows that level's own stats. */
+  onDay(cb: (day: number, isToday: boolean, variant: string) => void): void;
   /** A day+variant's stats from GET /api/stats (default: this post's day, variant ""); null offline. */
   fetchStats(variant?: string, day?: number): Promise<Stats | null>;
   /** Posts text as a comment on this post from the player's account. */

@@ -27,7 +27,7 @@ export const GAME: GameConfig = {
   maxScore: 6,
   postTitle: (day) => `Birdsong #${day}: copy the bird's tune`,
   textFallback: (day) =>
-    `Birdsong #${day}. A bird sings five notes; put birds on the wires to sing it back in six tries or fewer. Open this post in the Reddit app or on reddit.com to play.`,
+    `Birdsong #${day}. A bird sings a tune of 4, 5 or 6 notes; put birds on the wires to sing it back in six tries or fewer. Open this post in the Reddit app or on reddit.com to play.`,
   menuLabel: "Post today's Birdsong",
   menuDescription: "Birdsong: post today's puzzle (only once per day)",
 };
