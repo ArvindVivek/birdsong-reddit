@@ -9,6 +9,7 @@
     "deploy": "npm run gate && devvit upload",
     "dev": "devvit playtest",
     "upload": "devvit upload",
+    "media": "playwright test --config playwright.media.config.ts",
     "install-sub": "devvit install",
     "lint": "eslint 'src/**/*.ts' 'tests/**/*.ts'",
     "login": "devvit login",
