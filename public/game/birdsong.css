@@ -3,9 +3,29 @@
    the perches, Hear again and Sing. Help and sound are cream, so they never shout over them.
    No outlines anywhere: every shape is one flat color. */
 :root { --sky1: #D9CCF2; --sky2: #FFD9BF; --far: #C6B4E4; --mid: #A48CCF; --near: #7A5EB0; --ink: #2A1840; --cream: #FFF6E6; --sun: #FFB627; }
-body { background: var(--ink); }
+/* The window around the frame carries the scene on: the sky above and beside it, each range of hills
+   beside it as a flat band at the height the range meets that edge, the ground below. --H is half the
+   frame's height on screen (core.js scales the 390x512 frame to fit, at most 3 times), so a stop at
+   50% + H * (2y/512 - 1) lines up with frame row y. The hill heights are read off #hills at x 0 and 390. */
+body { --H: min(65.641vw, 50vh, 768px);
+  --at-far-l: calc(50% + var(--H) * 0.2695); --at-mid-l: calc(50% + var(--H) * 0.5313); --at-near-l: calc(50% + var(--H) * 0.7891);
+  --at-far-r: calc(50% + var(--H) * 0.2305); --at-mid-r: calc(50% + var(--H) * 0.5469); --at-near-r: calc(50% + var(--H) * 0.7852);
+  --at-ground: calc(50% + var(--H) * 0.9609);
+  background-color: var(--ink);
+  background-image:
+    linear-gradient(transparent var(--at-far-l), var(--far) 0 var(--at-mid-l), var(--mid) 0 var(--at-near-l), var(--near) 0 var(--at-ground), var(--ink) 0),
+    linear-gradient(transparent var(--at-far-r), var(--far) 0 var(--at-mid-r), var(--mid) 0 var(--at-near-r), var(--near) 0 var(--at-ground), var(--ink) 0),
+    linear-gradient(var(--sky1) calc(50% - var(--H)), var(--sky2) calc(50% + var(--H) * 0.64), var(--sky2) var(--at-ground), var(--ink) 0);
+  background-size: 50% 100%, 50% 100%, 100% 100%; background-position: left top, right top, left top; background-repeat: no-repeat; }
+/* Under 364 wide core.js uses the 320 frame, so the frame's height on screen is 512/320 of the width. */
+@media (max-width: 363px) { body { --H: min(80vw, 50vh, 768px); } }
 #frame { font-family: "Fredoka", sans-serif; font-weight: 500; font-size: 18px; line-height: 1.2; color: var(--ink);
-  background: linear-gradient(var(--sky1) 0%, var(--sky2) 82%);
+  /* At a fractional scale the frame's edge pixels are part frame background, part window: so its own edges carry
+     the window's colors there (the hill bands down its sides, the ground along its foot), or a light hairline shows. */
+  background:
+    linear-gradient(transparent 325px, var(--far) 0 392px, var(--mid) 0 458px, var(--near) 0 502px, var(--ink) 0) left top / 2px 100% no-repeat,
+    linear-gradient(transparent 315px, var(--far) 0 396px, var(--mid) 0 457px, var(--near) 0 502px, var(--ink) 0) right top / 2px 100% no-repeat,
+    linear-gradient(var(--sky1) 0%, var(--sky2) 82%, var(--sky2) 502px, var(--ink) 0);
   --colw: 64px; --cols: 5; --warm: 0; --drift: 0;
   --tut-line: var(--sun); --tut-corner: 22px; --tut-dim: rgba(42, 24, 64, 0.5); }
 #frame[data-w="320"] { --colw: 56px; }
