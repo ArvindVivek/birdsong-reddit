@@ -32,3 +32,7 @@ The `fit` project (`tests/e2e/fit.spec.ts`) runs every screen at 13 window sizes
 - The window around the scaled frame is drawn by `body` in `birdsong.css`: its band stops use `--H` (half the frame's height on screen) and the hill heights at the frame's edges. If you move the hills in `index.html`, update those numbers and the frame's 2px edge columns too, or the bands step and a light hairline shows at fractional scales.
 - Never `pkill -f tests/e2e/serve.mjs`: every game repo has that path, so it kills other agents' servers. Free port 4331 by PID (`lsof -ti tcp:4331`).
 - Client CSS imports need `"types": ["vite/client"]` in `tools/tsconfig.client.json`.
+
+## Promo video
+
+`npm run video` (build, `video:capture`, `video:make`) writes `docs/media/demo.mp4`, `YOUTUBE.md` and `CREDITS.md`; the pipeline is Stud Swap's (see its CLAUDE.md), port 4351. Birdsong's own additions: `gameSound` wraps the game's `Core.sound.play`/`stop` so every note the bird sings and the player taps is logged and placed from the game's own clips (cut where the game hushed them), `duck` silences the music around those, and `music.style: 'airy'` is the soft pentatonic score. `gameSound.lag` (40 ms) delays the clips to match the screen: the tune strip's dots first show 30 to 75 ms after the logged note. `shotUrl`/`outroUrl` give the title and closing cards a `#demo=` moment of play. Capture time swings with machine load (67 to 104 s for one script at load 25 to 40): check the duration and trim waits.
