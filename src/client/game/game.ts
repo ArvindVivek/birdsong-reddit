@@ -93,6 +93,19 @@ export function mountGame(shell: Shell, core: CoreApi): void {
     });
   });
 
+  // The pieces belong to today's end screen only: an earlier day played as practice keeps the
+  // prototype's own screen.
+  let hasStats = false;
+  let onToday = true;
+  const sync = () => {
+    panel.hidden = !hasStats || !onToday;
+    share.hidden = !hasStats || !text || !onToday;
+  };
+  shell.onDay((_day, isToday) => {
+    onToday = isToday;
+    sync();
+  });
+
   shell.onFinish((f: Finish) => {
     if (!f.stats) return;
     const line = statsLine(f.stats, loggedIn);
@@ -100,10 +113,8 @@ export function mountGame(shell: Shell, core: CoreApi): void {
     lead.textContent = split ? line.lead : '';
     lead.hidden = !split;
     rest.textContent = split || !line.lead ? line.rest : `${line.lead} ${line.rest}`;
-    panel.hidden = false;
-    if (f.share) {
-      text = f.share;
-      share.hidden = false;
-    }
+    hasStats = true;
+    if (f.share) text = f.share;
+    sync();
   });
 }
