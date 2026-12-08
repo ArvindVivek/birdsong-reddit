@@ -15,8 +15,12 @@ export default defineConfig({
   reporter: 'list',
   use: { baseURL: `http://localhost:${port}`, deviceScaleFactor: 2 },
   projects: [
-    { name: 'inline-390x512', use: { viewport: { width: 390, height: 512 } } },
-    { name: 'phone-320', use: { viewport: { width: 320, height: 512 } } },
+    { name: 'inline-390x512', use: { viewport: { width: 390, height: 512 } }, testIgnore: /(fit|sheet)\.spec/ },
+    { name: 'phone-320', use: { viewport: { width: 320, height: 512 } }, testIgnore: /(fit|sheet)\.spec/ },
+    // The text-fit matrix sets its own window and pixel density per size (tests/e2e/fit.spec.ts),
+    // then the contact sheet of its screenshots is composed once it is done.
+    { name: 'fit', testMatch: /fit\.spec/ },
+    { name: 'sheet', testMatch: /sheet\.spec/, dependencies: ['fit'] },
   ],
   webServer: {
     command: `node tests/e2e/serve.mjs`,
