@@ -30,8 +30,7 @@ export function statsLine(stats: Stats, loggedIn: boolean): { lead: string; rest
   const parts: string[] = [];
   if (stats.players <= 1) parts.push('You are the first to finish today');
   else {
-    parts.push(`${count(stats.players)} played today`);
-    if (stats.beatPct !== null) parts.push(`you did better than ${stats.beatPct}%`);
+    parts.push(`${count(stats.players)} played today`, `you did better than ${stats.beatPct}%`);
   }
   if (loggedIn) parts.push(`streak ${count(stats.streak)}`);
   const text = parts.join(' · ');
@@ -77,7 +76,6 @@ export function mountGame(shell: Shell, core: CoreApi): void {
     share.textContent = OUTCOME_LABEL[outcome];
     share.disabled = outcome === 'ok' || outcome === 'already';
   };
-  if (shell.init?.commented) settle('already');
 
   share.addEventListener('click', () => {
     if (!text || share.disabled) return;

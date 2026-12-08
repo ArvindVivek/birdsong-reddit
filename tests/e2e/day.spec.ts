@@ -3,9 +3,9 @@ import type { DoneResponse, InitResponse, Stats } from '../../src/shared/api';
 
 const SHOTS = 'test-results/shots';
 
-type Mock = { username: string | null; failApi?: boolean; commented?: boolean; posted: Record<string, unknown[]> };
+type Mock = { username: string | null; failApi?: boolean; posted: Record<string, unknown[]> };
 
-const stats = (players: number, beatPct: number | null, streak: number): Stats => ({
+const stats = (players: number, beatPct: number, streak: number): Stats => ({
   players,
   markCounts: { 1: 0, 2: players - 1, 3: 1 },
   beatPct,
@@ -21,26 +21,15 @@ async function mockApi(page: Page, m: Mock): Promise<void> {
     const json = (data: unknown, status = 200) =>
       route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) });
     if (path === 'init') {
-      const init: InitResponse = {
-        day: 1,
-        username: m.username,
-        record: null,
-        stats: stats(0, null, 0),
-        result: null,
-        commented: m.commented ?? false,
-      };
+      const init: InitResponse = { day: 1, username: m.username, record: {}, stats: null };
       return json(init);
     }
     if (path === 'done') {
-      const done: DoneResponse = {
-        stats: stats(1234, 87, m.username ? 4 : 0),
-        result: { score: 1, mark: 3 },
-        recorded: m.username !== null,
-      };
+      const done: DoneResponse = { stats: stats(1234, 87, m.username ? 4 : 0) };
       return json(done);
     }
     if (path === 'store') return json({ ok: true });
-    if (path === 'comment') return json({ ok: true, commentId: 't1_x' });
+    if (path === 'comment') return json({ ok: true });
     return json({}, 404);
   });
 }
