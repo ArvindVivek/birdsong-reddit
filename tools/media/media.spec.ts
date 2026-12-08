@@ -13,7 +13,7 @@ async function mock(page: Page): Promise<void> {
   await page.route('**/api/**', (route) => {
     const path = new URL(route.request().url()).pathname.replace('/api/', '');
     const json = (d: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(d) });
-    if (path === 'init') return json({ day: 1, username: 'birdwatcher', record: {}, stats: null });
+    if (path === 'init') return json({ day: 1, username: 'birdwatcher', record: {}, stats: null, commented: false });
     if (path === 'done')
       return json({ stats: { players: 2418, markCounts: { 1: 310, 2: 1290, 3: 818 }, beatPct: 91, streak: 5 } });
     return json({ ok: true });

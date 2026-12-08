@@ -76,6 +76,8 @@ export function mountGame(shell: Shell, core: CoreApi): void {
     share.textContent = OUTCOME_LABEL[outcome];
     share.disabled = outcome === 'ok' || outcome === 'already';
   };
+  // A reopened post: today's result was already shared, so the key says so instead of offering it again.
+  if (shell.init?.commented) settle('already');
 
   share.addEventListener('click', () => {
     if (!text || share.disabled) return;
