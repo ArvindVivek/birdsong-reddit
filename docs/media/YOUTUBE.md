@@ -14,4 +14,4 @@ Built on Devvit for the Reddit Game of the Day hackathon.
 
 Birdsong, Devvit, Reddit, music game, daily puzzle, ear training, web game, hackathon
 
-**File:** demo.mp4 (69.7 s, 6.7 MB, h264 1920x1080 30/1, aac 44100 Hz, -14.4 LUFS)
+**File:** demo.mp4 (63.0 s, 6.6 MB, h264 1920x1080 30/1, aac 44100 Hz, -14.8 LUFS)

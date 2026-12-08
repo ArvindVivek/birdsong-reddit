@@ -67,7 +67,7 @@ export type VideoConfig = {
   outroLine: string;
   outroBy: string;
   /** What the mocked /api answers: honest, with no invented players. */
-  api: { username: string; day: number; stats: { players: number; markCounts: { 1: number; 2: number; 3: number }; beatPct: number; streak: number } };
+  api: { username: string; day: number; stats: { players: number; markCounts: { 1: number; 2: number; 3: number }; scores: Record<string, number>; beatPct: number; streak: number } };
   /** A selector in the game's frame that shows the first screen is ready. */
   readySelector: string;
   /** Path of the game's sound file, and what its events sound like. */

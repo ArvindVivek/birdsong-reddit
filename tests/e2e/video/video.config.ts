@@ -26,7 +26,7 @@ export const config: VideoConfig = {
   outroBy: 'Built on Devvit',
   // The first player of the day, as the server really answers: no one else has finished, so no invented numbers.
   // Two tries is mark 3 (L.mark: won in three tries or fewer).
-  api: { username: 'Individual-Job-9355', day: DAY, stats: { players: 1, markCounts: { 1: 0, 2: 0, 3: 1 }, beatPct: 0, streak: 1 } },
+  api: { username: 'Individual-Job-9355', day: DAY, stats: { players: 1, markCounts: { 1: 0, 2: 0, 3: 1 }, scores: { '3:2': 1 }, beatPct: 0, streak: 1 } },
   readySelector: '#levels .lvl',
   soundsFile: 'public/game/sounds.js',
   sfx: {},
