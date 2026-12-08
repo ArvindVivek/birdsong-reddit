@@ -50,7 +50,8 @@ No, N/A
 
 - Reddit username: u/Individual-Job-9355
 - App page: https://developers.reddit.com/apps/birdsong-daily
-- Demo post: TODO (add after the first post on the test subreddit)
+- Test subreddit: https://www.reddit.com/r/birdsong_daily_dev
+- Demo post (day #1): https://www.reddit.com/r/birdsong_daily_dev/comments/1yfq6n5
 
 ## Images
 
