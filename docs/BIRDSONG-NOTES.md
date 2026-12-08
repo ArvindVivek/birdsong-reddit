@@ -78,8 +78,8 @@ Sound switched back on rings the top wire once, and Copy rings the bottom one. H
 
 ## Content
 
-- 30 tunes from the day's seed, five notes each over C5, D5, E5, G5, A5 and C6.
-- A tune is used only when it has three different notes or more, no hop over three wires, one repeated note at most, 50 or more tunes with its shape, and five tries or fewer for the solver that cannot hear.
+- Three levels, picked on the first screen (Medium preselected): Easy 4 notes, Medium 5, Hard 6, over C5, D5, E5, G5, A5 and C6. Each has 30 tunes from its own seed, its own done record (`variant` `easy`, `''`, `hard`), stats and practice days.
+- A tune is used only when it has three different notes or more, no hop over three wires, one repeated note at most, 50 or more tunes with its shape, and five tries or fewer for the solver that cannot hear. That count is the level's par, and it must fall in the level's range: Easy 1 to 3, Medium 1 to 5 (the day as it always was), Hard 4 to 5. Length alone barely moves par, since a longer tune gives the dots more to show.
 - No two days share a tune. The shape differs from the day before, and day 30 from day 1, since the days wrap.
 - The day number picks one of seven engraved songbirds in turn: song sparrow, marsh wren, gray catbird, hooded warbler, hermit thrush, chipping sparrow, bay-breasted warbler. The bird is named as today's singer. The tune is the game's own and is never said to be what that bird sings.
 

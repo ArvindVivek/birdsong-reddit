@@ -6,7 +6,7 @@ Birdsong: a daily tune to copy
 
 ## Pitch (200 max)
 
-A bird sings five notes. Perch birds on the wires to copy its tune in six tries, then see how everyone on the subreddit did today. A new bird and a new tune every day.
+A bird sings a tune. Perch birds on the wires to copy it in six tries, at Easy, Medium or Hard, then see how everyone on the subreddit did. A new bird and new tunes every day.
 
 ## About (Markdown, 350 words max)
 
@@ -16,7 +16,7 @@ Daily word puzzles turned a five-minute habit into a shared conversation. We wan
 
 ### What it does
 
-Each day a different bird sings a five-note tune. You place one bird on a wire for each note, higher wires for higher notes, and press Sing. The birds then show which notes were right. You get six tries. When you finish, you see how many people played today, how many you beat, and your streak, and you can share your result as a comment in one tap. A short three-step guide teaches the game by playing it, so nothing needs reading first.
+Each day a different bird sings. Pick a level: Easy is a 4-note tune, Medium 5 and Hard 6, each its own daily puzzle. Place one bird on a wire for each note, higher wires for higher notes, and press Sing. The birds show which notes were right. You get six tries. Then see how many played that level today, how many you beat and your streak, and share your result as a comment in one tap. Earlier days replay as practice. A three-step guide teaches by playing, so nothing needs reading first.
 
 ### How we built it
 
@@ -24,11 +24,11 @@ Birdsong is a Devvit Web app. The game is a plain HTML and TypeScript page that 
 
 ### Challenges we ran into
 
-The post shows the game in a small inline frame, so every screen had to work at 390 by 512 pixels and on narrow phones. Browser storage is wiped with each app version, so progress lives on the server, and the game still plays locally if the server cannot be reached.
+The post shows the game in a small inline frame, so every screen had to work at 390 by 512 pixels and on narrow phones. Browser storage is wiped with each app version, so progress lives on the server, and the game still plays if the server is down.
 
 ### Accomplishments that we're proud of
 
-The first screen tells you what to do in one line, and the guide teaches the rest by doing.
+The first screen tells you what to do in one line, and the guide teaches the rest by doing. Every tune is checked to be solvable with the sound off: in 3 tries or fewer on Easy, 4 to 5 on Hard.
 
 ### What we learned
 
@@ -36,7 +36,7 @@ Sound puzzles need visual feedback as much as audio: the line of dots showing th
 
 ### What's next
 
-More birds, an easier mode with three notes, and weekly themes chosen by the subreddit.
+More birds, leaderboards for each level, and weekly themes picked by the subreddit.
 
 ## Built with
 

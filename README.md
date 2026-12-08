@@ -1,8 +1,8 @@
 # Birdsong for Reddit
 
-A bird sings five notes. Put birds on the wires to sing the tune back, in six tries or fewer. One tune a day for everyone, posted daily as an interactive Reddit post (Devvit Web 0.15).
+A bird sings a tune. Put birds on the wires to sing it back, in six tries or fewer. Three levels (Easy 4 notes, Medium 5, Hard 6), each one tune a day for everyone, posted daily as an interactive Reddit post (Devvit Web 0.15).
 
-- The game: `public/game/` (the prototype, unchanged but for one line), design notes in `docs/BIRDSONG-NOTES.md`.
+- The game: `public/game/` (the prototype, plus its three levels and the shell contract), design notes in `docs/BIRDSONG-NOTES.md`.
 - The daily shell it runs in, and how to port another game onto it: `docs/DAILY-SHELL.md`.
 - Credits: `docs/CREDITS.md`.
 

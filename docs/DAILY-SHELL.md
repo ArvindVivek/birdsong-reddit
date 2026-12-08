@@ -18,7 +18,7 @@ The prototype runs unchanged. The shell feeds it a day through the page address,
 |---|---|
 | `Core.store.get(k, fallback)` | Answers from the merged record first. |
 | `Core.store.set(k, v)` | Saves locally as before, then (logged in, not a demo address) sends the whole record with `POST /api/store`, debounced 800 ms and flushed when the page is hidden or unloads. |
-| `Core.report('day', { day })` | The first day reported is today's puzzle. A later, different day (Next day, a replay) is not today. |
+| `Core.report('day', { day, variant? })` | The first day reported is today's puzzle. A later, different day (a practice day) is not today. The variant (a level) says which of today's finishes the shell's end-screen overlay shows; `onDay` watchers get `(day, isToday, variant)`. |
 | `Core.report('done', { score, mark, variant?, share })` | For today's puzzle only: keeps the finish in the record under `shell:finished` (`{ day, finishes: { [variant]: { score, mark, share } } }`) and saves at once, `POST /api/done { day, score, mark, variant? }`, then calls every `onFinish` callback with `{ result, variant, stats, share, restored: false }`. `share` is the game's own share line (Birdsong: `L.shareLine`). `variant` is optional (a game with several modes a day, like Stud Swap's "3"/"4"/"5"); missing means `""`. Logged out, the result is also kept under `gotd-shell-pending` and sent after the player logs in. |
 
 Demo addresses (`#demo=...`) are never reported or saved.

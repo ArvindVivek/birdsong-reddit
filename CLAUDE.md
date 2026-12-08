@@ -9,7 +9,8 @@ Devvit Web 0.15.6 app `birdsong-daily`. The prototype game runs unchanged inside
 ## Rules
 
 - Never `devvit publish`. Install only on the private test subreddit. Never touch r/UkiyoDuels or r/ukiyo_duels_dev.
-- `public/game/*` is the prototype: change it only for the shell contract (the `share` field in the done report, and keeping today's state under `today:birdsong` so a reopened post restores it).
+- `public/game/*` is the prototype: change it only for the shell contract (the `share` and `variant` fields in the done report, and keeping today's games under `today:birdsong` as `{ day, games: { [level id]: game }, last }` so a reopened post restores each level), plus the three levels (Easy 4 notes `easy`, Medium 5 `''` unchanged, Hard 6 `hard`; `L.LEVELS` in `logic.js`).
+- Medium must stay the day it always was: the game test checks `tuneFor(d, 5)` against the plain `tuneFor(d)` and the crowd too.
 - A reopened finished day must land on its end screen, never replay (see "Reopening a post" in `docs/DAILY-SHELL.md`).
 - Technical errors go to the console; with /api down the game plays from local state.
 
@@ -24,4 +25,5 @@ Devvit Web 0.15.6 app `birdsong-daily`. The prototype game runs unchanged inside
 - Playwright empties `test-results/` at the start of each run.
 - The first `devvit upload` of a new app stops at a "Please open Reddit to continue" link that the owner must open in a browser.
 - `npm run media` writes the Devpost images to `docs/media/` (1500x1000).
+- The shell keeps `body.booting` (frame hidden) until init returns, so the in-page selftest waits for it first: an audit run while hidden fails with "no goal line in view".
 - Client CSS imports need `"types": ["vite/client"]` in `tools/tsconfig.client.json`.
