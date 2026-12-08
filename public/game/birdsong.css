@@ -141,7 +141,7 @@ body { --H: min(65.641vw, 50vh, 768px);
 #frame[data-view="result"] #main, #frame[data-view="community"] #main { font-size: 22px; padding-top: 16px; }
 #frame[data-view="community"] #foot { top: 362px; }
 
-/* ---- the result: the engraved bird, the verdict, the tune written on the wires, and how the sample players did */
+/* ---- the result: the engraved bird, the verdict, the tune written on the wires, and how today's real players did */
 #result { position: absolute; left: 8px; right: 8px; top: 58px; z-index: 2; padding: 12px 12px 8px; background: var(--cream); border-radius: 28px; }
 #medal { display: flex; align-items: center; gap: 14px; }
 #bigplate { flex: none; width: 116px; height: 116px; box-shadow: 0 0 0 5px var(--far); margin: 5px; }
