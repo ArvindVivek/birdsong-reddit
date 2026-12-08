@@ -20,8 +20,8 @@ Hear five notes, perch one bird in each column on the wire you think rang, and S
 4. Sing plays the try as a tune, then marks each new note from left to right. Right: a tick pops on the bird, feathers fly, and it is locked ("In tune"). Wrong: the bird shakes and leaves, and a cross stays on that wire in that column for the rest of the day ("Wrong wire"). A struck wire and a locked bird refuse a tap and say why ("Already tried", "Locked in").
 5. Hear again plays the day's tune at any time. The count beside the sun is the try you are on. It stays on that try while the try is sung and marked, and steps on when the marks have landed.
 6. When all five are right the birds lift off the wires, a flock rises past them, and a recorded dawn chorus is heard. A tap skips it.
-7. The result card: the day's engraved bird on a large plate, a headline, "Try 3 of 6", "Today's singer: marsh wren", the tune written as five birds on six small wires, and six bars for the tries the sample players took, yours dark with a bird on it. Copy puts a line on the clipboard that gives nothing away. "Hear the flock" moves on.
-8. The shared screen: the flock sits on the wires of today's tune, three to a note, and sings it in time. Under them is the share of sample players who needed three tries or fewer, then Hear again, Next day and the thread line "Did you play by ear or by the dots?".
+7. The result card: the day's engraved bird on a large plate, a headline, "Try 3 of 6", "Today's singer: marsh wren", the tune written as five birds on six small wires, and six bars for the tries today's real players took at this level, yours dark and marked "You". Copy puts a line on the clipboard that gives nothing away. "Hear the flock" moves on.
+8. The shared screen: the flock sits on the wires of today's tune, three to a note, and sings it in time. Under them is the line "The whole flock sings the tune you copied." (the shell lays today's real stats over it), then Hear again, Next day and the thread line "Did you play by ear or by the dots?".
 
 Score: the tries used. Mark: three pips for three tries or fewer, two for four to six, one when the tune is not found. Headlines: "Note perfect" for one try, "Sweetly sung" for two or three, "Tune caught" for four to six, "Flown away" when it is not found.
 
@@ -98,7 +98,7 @@ Smallest text: 18 px, with lower-case letters 8.9 px tall as drawn. Button label
 
 ## What the prototype fakes
 
-- The crowd. Forty sample players a day are made from the day's seed. Each has an ear that is right between 30 and 80 per cent of the time and lands near the note when it is not. The bars, the flock and the share figure come from them, and the screens say "sample players".
+- The crowd. The bars count real players at your level by tries, from the shell's stats for the day; with fewer than three players the card says "You're one of the first to play today", and with no stats at all (practice, a past day, the server out of reach) the bars are left out. No numbers are ever made up.
 - Nothing is posted. Copy puts one line on the clipboard, such as `Birdsong #2: 3/6 ♪××♪× ♪♪×♪× ♪♪♪♪♪`, and the thread line is only a prompt.
 - The day number comes from the address or from the shared script's own count, not from a calendar. Next day steps through the 30 days and day 30 wraps to day 1.
 
@@ -124,6 +124,6 @@ The earlier game was a route puzzle: a wren crossed six wires in eight hops, pas
 
 Open `index.html`. It loads `../core`, the face from `../assets/fonts/fredoka` and the pictures from `../assets/art/birds`. Nothing is fetched from anywhere else.
 
-Files: `index.html`, `birdsong.css`, `logic.js` (rules, tunes, dots, the solver, sample players), `art.js` (drawings), `ui.js` (the page), `sounds.js` (the six sounds), `test.js` (`node test.js`).
+Files: `index.html`, `birdsong.css`, `logic.js` (rules, tunes, dots, the solver), `art.js` (drawings), `ui.js` (the page), `sounds.js` (the six sounds), `test.js` (`node test.js`).
 
 Options after a `#`, joined with `&`: `day=1` to `day=30`, `w=390` or `w=320`, `embed=1`, `mute=1`, `tut=1`, and `demo=start`, `play`, `result`, `community`, `tutorial`, `help` or `selftest`.

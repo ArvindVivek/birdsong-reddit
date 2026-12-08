@@ -12,7 +12,8 @@ The `fit` project (`tests/e2e/fit.spec.ts`) runs every screen at 13 window sizes
 
 - Never `devvit publish`. Install only on the private test subreddit. Never touch r/UkiyoDuels or r/ukiyo_duels_dev.
 - `public/game/*` is the prototype: change it only for the shell contract (the `share` and `variant` fields in the done report, and keeping today's games under `today:birdsong` as `{ day, games: { [level id]: game }, last }` so a reopened post restores each level), plus the three levels (Easy 4 notes `easy`, Medium 5 `''` unchanged, Hard 6 `hard`; `L.LEVELS` in `logic.js`).
-- Medium must stay the day it always was: the game test checks `tuneFor(d, 5)` against the plain `tuneFor(d)` and the crowd too.
+- Medium must stay the day it always was: the game test checks `tuneFor(d, 5)` against the plain `tuneFor(d)`.
+- No made-up crowd numbers anywhere: the result bars come from the shell's real stats (`window.BirdsongHost`, set in `src/client/game/game.ts`; `Stats.scores` keyed "mark:score").
 - A reopened finished day must land on its end screen, never replay (see "Reopening a post" in `docs/DAILY-SHELL.md`).
 - Technical errors go to the console; with /api down the game plays from local state.
 

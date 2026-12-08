@@ -37,7 +37,6 @@ var BirdsongLogic = (function () {
   var LEVEL_MOST = 1;           // notes that repeat the one before
   var SHARE_LEAST = 50;         // tunes with the same shape, so the dots never give the tune away
   var DEAF_MOST = 5;            // tries a player who cannot hear needs, with a try to spare
-  var CROWD = 40;               // sample players a day
   // The practice board of the tutorial: three wires, three notes, low then high then the middle.
   var PRACTICE = { tune: [0, 2, 1], wires: 3, scale: [0, 2, 3], tries: 99 };
 
@@ -309,48 +308,16 @@ var BirdsongLogic = (function () {
     return 'Birdsong #' + state.day + (n === COLS ? '' : ' ' + level(n).name) + ': ' + (state.won ? state.tries : 'X') + '/' + state.most + ' ' + rows.join(' ');
   }
 
-  // ---------------------------------------------------------------- the stand-in flock
-  // One sample player: an ear that is right some of the time, and a near miss when it is not.
-  function samplePlayer(day, i, n) {
-    n = notesOf(n);
-    var R = rngFor(day, i, per('player', n)), ear = 0.3 + R() * 0.5;
-    var end = playWith(newGame(day, n), function (s) {
-      return s.cols.map(function (col, c) {
-        var open = [], w, want = s.tune[c];
-        if (col.locked) return col.wire;
-        for (w = 0; w < s.wires; w++) if (!col.struck[w] && w !== want) open.push(w);
-        if (!open.length || R() < ear) return want;
-        open.sort(function (a, b) { return Math.abs(a - want) - Math.abs(b - want) || a - b; });
-        return open[Math.floor(R() * Math.min(2, open.length))];
-      });
-    });
-    return end.tries;
-  }
-  var crowdCache = {};
-  // How the sample players did: how many took each number of tries, and the share who had it in three or fewer.
-  function crowd(day, n) {
-    day = clampDay(day); n = notesOf(n);
-    var key = day + '/' + n;
-    if (!crowdCache[key]) {
-      var tries = [], i, t, quick = 0;
-      for (i = 0; i < TRIES; i++) tries.push(0);
-      for (i = 0; i < CROWD; i++) { t = samplePlayer(day, i, n); tries[t - 1]++; if (t <= 3) quick++; }
-      crowdCache[key] = { size: CROWD, tries: tries, quick: quick, share: Math.round(quick * 100 / CROWD) };
-    }
-    var c = crowdCache[key];
-    return { size: c.size, tries: c.tries.slice(), quick: c.quick, share: c.share };
-  }
-
   return {
     COLS: COLS, LEVELS: LEVELS, level: level, par: par, WIRES: WIRES, TRIES: TRIES, DAYS: DAYS, BEAT: BEAT, NOTES: NOTES, MIDI: MIDI, SAMPLE: SAMPLE, SEMI: SEMI,
-    TUNE_VOL: TUNE_VOL, BIRDS: BIRDS, PRACTICE: PRACTICE, CROWD: CROWD,
+    TUNE_VOL: TUNE_VOL, BIRDS: BIRDS, PRACTICE: PRACTICE,
     DIFFERENT_LEAST: DIFFERENT_LEAST, HOP_MOST: HOP_MOST, LEVEL_MOST: LEVEL_MOST, SHARE_LEAST: SHARE_LEAST, DEAF_MOST: DEAF_MOST,
     hashString: hashString, mulberry32: mulberry32, rngFor: rngFor, clampDay: clampDay, sameList: sameList,
     shape: shape, dots: dots, viewOf: viewOf, candidates: candidates, deafGuess: deafGuess, deafTries: deafTries, worstTries: worstTries,
     shapeShare: shapeShare, unfit: unfit, tuneFor: tuneFor, birdFor: birdFor,
     create: create, newGame: newGame, practice: practice, whyNot: whyNot, perch: perch, ready: ready, firstEmpty: firstEmpty,
     perched: perched, sing: sing, schedule: schedule, semiOf: semiOf,
-    mark: mark, headline: headline, shareLine: shareLine, samplePlayer: samplePlayer, crowd: crowd
+    mark: mark, headline: headline, shareLine: shareLine
   };
 })();
 

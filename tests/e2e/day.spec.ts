@@ -171,6 +171,7 @@ for (const lv of LEVELS.filter((l) => l.variant)) {
     expect(await overflowing(page)).toEqual([]);
     await page.screenshot({ path: `${SHOTS}/level-${lv.variant}-end-${info.project.name}.png` });
     await page.locator('#rd-share').click();
+    await expect.poll(() => m.posted['comment']?.length ?? 0).toBe(1); // the post is async: under load it lands after the click returns
     const sent = m.posted['comment']?.[0] as { text: string };
     expect(sent.text).toMatch(new RegExp(`^Birdsong #1 ${lv.name}: 1/6( [♪×]{${lv.notes}})+$`));
 

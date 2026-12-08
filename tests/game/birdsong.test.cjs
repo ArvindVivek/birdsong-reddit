@@ -124,14 +124,10 @@ days(function (d) { TUNES.push(L.tuneFor(d)); });
       r = singRight(s);
       eq([r.won, r.state.tries], [true, 3], what + ': solved on the third try');
       ok(new RegExp('^Birdsong #' + d + (v.id ? ' ' + v.name : '') + ': 3/6( [♪×]{' + v.notes + '}){3}$').test(L.shareLine(r.state)), what + ': the line to share after three is ' + L.shareLine(r.state));
-      var c = L.crowd(d, v.notes);
-      eq([c.size, c.tries.length, c.tries.reduce(function (a, b) { return a + b; }, 0)], [40, 6, 40], what + ': forty sample players');
-      eq(L.crowd(d, v.notes), c, what + ': the same sample players every time');
     });
   });
   // The levels are told apart by more than their length: Easy's par sits under Hard's on every day.
   days(function (d) { ok(L.par(d, 4) < L.par(d, 6), 'day ' + d + ': Easy par ' + L.par(d, 4) + ' is not under Hard par ' + L.par(d, 6)); });
-  eq(L.crowd(1, 5), L.crowd(1), 'Medium sample players are the day as it was');
   eq(L.unfit([0, 1, 2, 3, 4], 4), 'length', 'a five-note tune is turned away at Easy');
 })();
 
@@ -348,23 +344,6 @@ var ALL = everyTune();
     eq(L.birdFor(d), L.BIRDS[(d - 1) % 7], 'the singer of day ' + d);
     ok(L.birdFor(d) !== L.birdFor(d % 30 + 1), 'day ' + d + ' has the singer of the day after');
   });
-})();
-
-// ---------------------------------------------------------------- the sample players
-(function () {
-  var low = 100, high = 0;
-  days(function (d) {
-    var c = L.crowd(d), sum = c.tries.reduce(function (a, b) { return a + b; }, 0);
-    eq([c.size, c.tries.length, sum], [40, 6, 40], 'day ' + d + ': forty sample players over six bars');
-    eq(c.quick, c.tries[0] + c.tries[1] + c.tries[2], 'day ' + d + ': those who had it in three');
-    eq(c.share, Math.round(c.quick * 100 / 40), 'day ' + d + ': their share');
-    eq(L.crowd(d), c, 'day ' + d + ': the same players every time');
-    ok(c.share >= 25 && c.share <= 90, 'day ' + d + ': a share of ' + c.share + ' per cent says nothing');
-    low = Math.min(low, c.share); high = Math.max(high, c.share);
-    c.tries[0] = 99;
-    ok(L.crowd(d).tries[0] !== 99, 'day ' + d + ': the bars can be changed by a caller');
-  });
-  ok(high - low >= 10, 'the share is nearly the same every day: ' + low + ' to ' + high);
 })();
 
 // ---------------------------------------------------------------- the files of the game

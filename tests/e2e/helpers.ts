@@ -28,6 +28,7 @@ export type Mock = {
 const stats = (players: number, beatPct: number, streak: number): Stats => ({
   players,
   markCounts: { 1: 0, 2: players - 1, 3: 1 },
+  scores: players > 1 ? { '3:2': 1, '2:4': players - 1 } : { '3:2': 1 },
   beatPct,
   streak,
 });

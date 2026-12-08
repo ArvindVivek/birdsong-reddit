@@ -239,9 +239,9 @@
   }
 
   // ---------------------------------------------------------------- drawing: the result
-  // The engraved bird, the verdict, the tune written on the wires, and the tries the sample players took.
+  // The engraved bird, the verdict, the tune written on the wires, and the tries today's real players took.
   function drawResult() {
-    var g = state.game, bird = L.birdFor(state.day), crowd = L.crowd(state.day, g.tune.length), most = Math.max.apply(null, crowd.tries), tall = NARROW ? 30 : 36, html = '', i, w, me;
+    var g = state.game, bird = L.birdFor(state.day), html = '', i, w;
     plateInto($('bigplate'), bird);
     $('headline').textContent = L.headline(g);
     $('score-n').textContent = '0';
@@ -250,20 +250,42 @@
     for (w = 0; w < L.WIRES; w++) html += '<i class="sw" style="top:calc(24px + ' + (L.WIRES - 1 - w) + ' * var(--step))"></i>';
     for (i = 0; i < g.tune.length; i++) html += A.BIRD.replace('<svg ', '<svg style="left:' + ((i + 0.5) * 100 / g.tune.length) + '%;top:calc(24px + ' + (L.WIRES - 1 - g.tune[i]) + ' * var(--step))" ');
     $('staff').innerHTML = html;
-    for (html = '', i = 0; i < L.TRIES; i++) {
-      me = g.won && g.tries === i + 1;
-      html += '<div class="col' + (me ? ' me' : '') + '">' + (me ? A.BIRD : '') + '<div class="bar" style="height:' + Math.max(3, Math.round(crowd.tries[i] / most * tall)) + 'px"></div><span class="n">' + (i + 1) + '</span></div>';
-    }
-    $('bars').innerHTML = html;
-    $('bars').setAttribute('aria-label', 'Tries the sample players took, one to six: ' + crowd.tries.join(', '));
+    drawBars();
     $('copy').textContent = 'Copy';
     Core.fx.countUp($('score-n'), g.tries, 600);
   }
+  // The bars: how many of today's real players caught the tune at this level in each number of tries, the player's own
+  // marked You. The numbers come from the shell (window.BirdsongHost) for today's own finish only. Too few players
+  // and a line says so instead; no numbers at all (practice, a demo, the server out of reach) and the bars are left out.
+  function realStats() {
+    var h = window.BirdsongHost;
+    return h && !state.practice && !Core.opts.demo && state.game && state.game.over ? h.stats(L.level(state.notes).id) : null;
+  }
+  function drawBars() {
+    var g = state.game, st = realStats(), first = window.BirdsongHost ? window.BirdsongHost.first : 3, few = !!st && st.players < first,
+        // the bars' box (68 or 76 px) less "You" and the try number, 20 px each
+        tall = NARROW ? 28 : 36, caught = [], most = 0, html = '', i, me, sc;
+    $('result').classList.toggle('alone', !st);
+    $('result').classList.toggle('few', few);
+    if (!st) { $('bars').innerHTML = ''; $('bars-label').textContent = ''; return; }
+    if (few) { $('bars').innerHTML = ''; $('bars-label').textContent = 'You\'re one of the first to play today'; return; }
+    sc = st.scores || {};
+    for (i = 0; i < L.TRIES; i++) { caught[i] = (Number(sc['2:' + (i + 1)]) || 0) + (Number(sc['3:' + (i + 1)]) || 0); most = Math.max(most, caught[i]); }
+    for (i = 0; i < L.TRIES; i++) {
+      me = g.won && g.tries === i + 1;
+      html += '<div class="col' + (me ? ' me' : '') + '">' + (me ? '<span class="who">You</span>' : '') + '<div class="bar" style="height:' + Math.max(3, Math.round(caught[i] / (most || 1) * tall)) + 'px"></div><span class="n">' + (i + 1) + '</span></div>';
+    }
+    $('bars').innerHTML = html;
+    $('bars').setAttribute('aria-label', 'Players who caught the tune in one to six tries: ' + caught.join(', '));
+    $('bars-label').textContent = st.players.toLocaleString('en-US') + ' played today: tries to catch it';
+  }
+  // The shell has new numbers (a finish came back) or a new day: redraw the bars if the result is drawn.
+  window.BirdsongUI = { stats: function () { if (state.game && state.game.over) drawBars(); } };
 
   // ---------------------------------------------------------------- drawing: the shared screen
   // The flock, three birds to a note, on the wires of today's tune.
   function drawShared() {
-    var g = state.game, n = g.tune.length, cw = colw(n), crowd = L.crowd(state.day, n), left = (Core.opts.w - n * cw) / 2,
+    var g = state.game, n = g.tune.length, cw = colw(n), left = (Core.opts.w - n * cw) / 2,
         spread = Math.min(18, Math.round(cw * 0.3)), html = '<div class="pole l"></div><div class="pole r"></div>', w, c, k;
     function y(w) { return (L.WIRES - 1 - w) * 36 + 28; }
     for (w = 0; w < L.WIRES; w++) html += '<i class="wire" style="top:' + y(w) + 'px;height:' + (2 + (L.WIRES - 1 - w) * 0.4) + 'px"></i>';
@@ -271,7 +293,6 @@
       html += A.BIRD.replace('<svg ', '<svg data-c="' + c + '" style="left:' + (left + (c + 0.5) * cw + k * spread) + 'px;top:' + y(g.tune[c]) + 'px" ');
     }
     $('flock').innerHTML = html;
-    $('share-n').textContent = crowd.share + '%';
   }
   function flockSings() {
     var g = state.game;
@@ -660,9 +681,30 @@
         expect(heard[heard.length - 1] === 'win' && heard.indexOf('win') === heard.length - 1, 'the dawn chorus was not the last thing heard, once, after the tune');
         expect($('headline').textContent === L.headline(state.game) && $('score-n').textContent === String(state.game.tries), 'the verdict or the score is wrong');
         expect($('sung').textContent === 'Today\'s singer: ' + L.birdFor(day).name && $('bigplate').style.backgroundImage.indexOf(L.birdFor(day).file) > 0, 'the singer is not named and shown on the result');
-        expect(count('staff', '.bird') === 5 && count('bars', '.col') === 6 && count('bars', '.col.me .bird') === 1, 'the tune or the bars are not drawn');
-        expect(/sample players/.test($('bars-label').textContent), 'the bars do not say sample players');
+        expect(count('staff', '.bird') === 5, 'the tune is not drawn');
         clean({ words: 24 });
+      });
+      step('the bars are real players or nothing', function () {
+        var host = window.BirdsongHost, st = null, sc = {};
+        window.BirdsongHost = { first: 3, stats: function () { return st; } };
+        state.demoWas = Core.opts.demo; Core.opts.demo = '';
+        sc['3:' + state.game.tries] = 1; sc['2:5'] = 1240; sc['3:2'] = 980; sc['1:6'] = 198;
+        st = { players: 2419, scores: sc };
+        drawBars();
+        expect(count('bars', '.col') === 6 && count('bars', '.col.me .who') === 1 && $('bars').querySelector('.col.me .who').textContent === 'You', 'the bars do not mark You');
+        expect($('bars-label').textContent === '2,419 played today: tries to catch it', 'the bars label is ' + $('bars-label').textContent);
+        clean({ words: 30 }); // real bars need their label and "You": six words more than the card alone
+        st = { players: 2, scores: { '3:2': 2 } };
+        drawBars();
+        expect(count('bars', '.col') === 0 && $('bars-label').textContent === 'You\'re one of the first to play today', 'too few players still drew bars');
+        clean({ words: 24 });
+        st = null;
+        drawBars();
+        expect(count('bars', '.col') === 0 && $('result').classList.contains('alone'), 'with no numbers the bars were drawn');
+        expect(!/sample/.test(frame.textContent), 'the page still speaks of sample players');
+        clean({ words: 24 });
+        window.BirdsongHost = host; Core.opts.demo = state.demoWas;
+        drawBars();
       });
       step('every singer and every verdict fits the result', function () {
         var was = $('sung').innerHTML, head = $('headline').textContent;
@@ -687,17 +729,13 @@
         clean({ words: 24 });
       });
       step('shared screen', function () {
-        var share = L.crowd(day).share + '%';
         n = heard.length;
         $('main').click();
         expect(state.view === 'community' && heard.slice(n).join() === 'tune', 'the shared screen did not open on the flock singing the tune once');
         expect(count('flock', '.bird') === 15, 'the flock is not three birds to a note');
-        expect(/sample players/.test($('share').textContent) && $('share-n').textContent === share, 'the share of sample players is missing');
+        expect($('share').textContent === 'The whole flock sings the tune you copied.', 'the line under the flock is missing');
         expect($('thread').textContent === 'Did you play by ear or by the dots?', 'the thread line is missing');
         clean({ words: 24 });
-        $('share-n').textContent = '100%';
-        clean({ words: 24 });
-        $('share-n').textContent = share;
         n = heard.length;
         $('hear').click();
         expect(heard.slice(n).join() === 'tune', 'Hear again did not play the tune once');

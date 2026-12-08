@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { statsLine } from '../../src/client/game/game';
+import { FIRST_PLAYERS, statsLine } from '../../src/client/game/game';
 import type { Stats } from '../../src/shared/api';
 
 const s = (players: number, beatPct: number, streak: number): Stats => ({
   players,
   markCounts: { 1: 0, 2: 0, 3: players },
+  scores: { '3:2': players },
   beatPct,
   streak,
 });
@@ -18,10 +19,11 @@ describe('the end-screen stats line', () => {
   it('leaves the streak out when logged out (the login note stands in for it)', () => {
     expect(joined(statsLine(s(12, 50, 0), false))).toBe('12 played today · you did better than 50%');
   });
-  it('says so when the player is the first to finish', () => {
-    expect(joined(statsLine(s(1, 100, 1), true))).toBe('You are the first to finish today · streak 1');
-  });
-  it('a logged-out first finisher (not counted, so 0 players) still reads as the first', () => {
-    expect(joined(statsLine(s(0, 100, 0), false))).toBe('You are the first to finish today');
+  it('gives no head count or percent while too few have played to mean anything', () => {
+    for (let n = 0; n < FIRST_PLAYERS; n++) {
+      expect(joined(statsLine(s(n, 100, 1), true))).toBe("You're one of the first to play today · streak 1");
+      expect(joined(statsLine(s(n, 100, 0), false))).toBe("You're one of the first to play today");
+    }
+    expect(joined(statsLine(s(FIRST_PLAYERS, 50, 1), true))).toBe(`${FIRST_PLAYERS} played today · you did better than 50% · streak 1`);
   });
 });

@@ -159,9 +159,12 @@ body { --H: min(65.641vw, 50vh, 768px);
 #bars .col { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
 #bars .bar { width: 100%; border-radius: 8px 8px 0 0; background: var(--far); }
 #bars .col.me .bar { background: var(--ink); }
-#bars .col .bird { width: 20px; height: 18px; margin-bottom: -1px; }
+#bars .who { font-size: 16px; font-weight: 600; line-height: 20px; }
 #bars .n { font-size: 18px; font-weight: 600; line-height: 20px; }
 #bars-label { text-align: center; font-size: 18px; line-height: 20px; }
+/* No real numbers to hand: no bars. Too few players yet: the label alone says so, on the bars' cream. */
+#result.alone #bars, #result.alone #bars-label, #result.few #bars { display: none; }
+#result.few #bars-label { margin: 10px 0 4px; }
 #frame[data-w="320"] #bigplate { width: 104px; height: 104px; margin: 4px; box-shadow: 0 0 0 4px var(--far); }
 #frame[data-w="320"] #medal { gap: 10px; }
 #frame[data-w="320"] #headline { font-size: 28px; }
@@ -177,8 +180,7 @@ body { --H: min(65.641vw, 50vh, 768px);
 #flock .bird { position: absolute; width: 22px; height: 20px; margin: -19px 0 0 -11px; transform-origin: 50% 100%; }
 #share { position: absolute; left: 8px; right: 8px; top: 282px; height: 72px; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 0 14px;
   background: var(--cream); border-radius: 24px; }
-#share-n { flex: none; font-size: 40px; font-weight: 600; line-height: 1.2; } /* Fredoka's content box is 1.15em: a line-height of 1 spills */
-#share-say { font-size: 18px; line-height: 21px; text-wrap: balance; }
+#share-say { flex: 1; text-align: center; font-size: 18px; line-height: 21px; text-wrap: balance; }
 #thread { position: absolute; left: 8px; right: 8px; bottom: 16px; z-index: 2; padding: 6px 6px; text-align: center; font-size: 18px; line-height: 22px;
   background: var(--cream); border-radius: 17px; }
 
