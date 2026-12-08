@@ -48,6 +48,7 @@ No, N/A
 
 ## Links
 
+- Reddit username: u/Individual-Job-9355
 - App page: https://developers.reddit.com/apps/birdsong-daily
 - Demo post: TODO (add after the first post on the test subreddit)
 
