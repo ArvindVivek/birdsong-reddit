@@ -157,7 +157,7 @@ body { background: var(--ink); }
 #flock .bird { position: absolute; width: 22px; height: 20px; margin: -19px 0 0 -11px; transform-origin: 50% 100%; }
 #share { position: absolute; left: 8px; right: 8px; top: 282px; height: 72px; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 0 14px;
   background: var(--cream); border-radius: 24px; }
-#share-n { flex: none; font-size: 40px; font-weight: 600; line-height: 1; }
+#share-n { flex: none; font-size: 40px; font-weight: 600; line-height: 1.2; } /* Fredoka's content box is 1.15em: a line-height of 1 spills */
 #share-say { font-size: 18px; line-height: 21px; text-wrap: balance; }
 #thread { position: absolute; left: 8px; right: 8px; bottom: 16px; z-index: 2; padding: 6px 6px; text-align: center; font-size: 18px; line-height: 22px;
   background: var(--cream); border-radius: 17px; }
