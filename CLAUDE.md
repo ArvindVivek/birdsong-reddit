@@ -9,7 +9,8 @@ Devvit Web 0.15.6 app `birdsong-daily`. The prototype game runs unchanged inside
 ## Rules
 
 - Never `devvit publish`. Install only on the private test subreddit. Never touch r/UkiyoDuels or r/ukiyo_duels_dev.
-- `public/game/*` is the prototype: change it only for the shell contract (the `share` field in the done report).
+- `public/game/*` is the prototype: change it only for the shell contract (the `share` field in the done report, and keeping today's state under `today:birdsong` so a reopened post restores it).
+- A reopened finished day must land on its end screen, never replay (see "Reopening a post" in `docs/DAILY-SHELL.md`).
 - Technical errors go to the console; with /api down the game plays from local state.
 
 ## Gotchas (with causes)
